@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: hostel-hub-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hostel
+      POSTGRES_PASSWORD: hostel
+      POSTGRES_DB: hostel_hub
+    ports:
+      - "5432:5432"
+    volumes:
+      - hostel_hub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hostel -d hostel_hub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  hostel_hub_pgdata:
