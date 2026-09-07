@@ -4,19 +4,19 @@ overview: Separate go-to-market, trust, privacy, UI/UX, and Pakistan city-ops pl
 todos:
   - id: outreach-isb
     content: Write ISB outreach checklist + run to 10–15 verified hostels
-    status: pending
+    status: completed
   - id: trust-docs
     content: Document verify SOP + report-fake rules; align with eng Phase 2–3
-    status: pending
+    status: completed
   - id: privacy-copy
     content: Privacy one-pager + /privacy page copy (90-day retention, GPS rules)
-    status: pending
+    status: completed
   - id: ux-tokens
     content: Lock brand tokens + 4 core screens in docs/ux.md before UI build
-    status: pending
+    status: completed
   - id: city-playbook
     content: Pakistan city activation playbook in docs/ROADMAP.md for Phase 5
-    status: pending
+    status: completed
 isProject: false
 ---
 

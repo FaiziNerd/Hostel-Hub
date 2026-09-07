@@ -14,6 +14,7 @@ Students browse without an account (map + filters + Call/WhatsApp). Hostel owner
 
 - [Engineering MVP plan](docs/plan-engineering-mvp.md)
 - [GTM / Ops plan](docs/plan-gtm-ops.md)
+- [Deploy (Phase 4)](docs/deploy.md)
 - [Docs index](docs/README.md)
 
 Product brief inspiration: Hostel Finder PDF (Wasiq Mansoor). Repo: [FaiziNerd/Hostel-Hub](https://github.com/FaiziNerd/Hostel-Hub).
@@ -56,6 +57,16 @@ npm run dev:web   # http://localhost:3000
 ```
 
 API base: `http://localhost:3001/api/v1`
+
+## Deploy (Islamabad beta)
+
+See **[docs/deploy.md](docs/deploy.md)** for Vercel (web) + Railway/Render (API) + PostGIS + R2/S3 + Sentry.
+
+Configs in repo:
+
+- `apps/api/Dockerfile` + `railway.toml` / `render.yaml`
+- `apps/web/vercel.json` (set Vercel root to `apps/web`)
+- `infra/postgis/Dockerfile` for a pinned PostGIS image
 
 ## License
 

@@ -91,6 +91,9 @@ async function main() {
     { name: "F-8", slug: "f-8" },
     { name: "I-8", slug: "i-8" },
     { name: "H-8", slug: "h-8" },
+    { name: "H-9", slug: "h-9" },
+    { name: "G-9", slug: "g-9" },
+    { name: "F-10", slug: "f-10" },
   ];
   for (const a of areas) {
     await prisma.area.upsert({
@@ -153,15 +156,27 @@ async function main() {
   const wifi = await prisma.amenity.findUniqueOrThrow({ where: { name: "WiFi" } });
   const ac = await prisma.amenity.findUniqueOrThrow({ where: { name: "AC" } });
   const mess = await prisma.amenity.findUniqueOrThrow({ where: { name: "Mess" } });
-  const g11 = await prisma.area.findUniqueOrThrow({
-    where: { cityId_slug: { cityId: islamabad.id, slug: "g-11" } },
-  });
-  const nust = await prisma.university.findUniqueOrThrow({
-    where: { cityId_slug: { cityId: islamabad.id, slug: "nust" } },
-  });
-  const fast = await prisma.university.findUniqueOrThrow({
-    where: { cityId_slug: { cityId: islamabad.id, slug: "fast-islamabad" } },
-  });
+  const areaBySlug = Object.fromEntries(
+    await Promise.all(
+      ["g-11", "g-10", "f-8", "i-8", "h-8", "h-9", "g-9", "f-10"].map(async (slug) => {
+        const area = await prisma.area.findUniqueOrThrow({
+          where: { cityId_slug: { cityId: islamabad.id, slug } },
+        });
+        return [slug, area] as const;
+      }),
+    ),
+  );
+
+  const uniBySlug = Object.fromEntries(
+    await Promise.all(
+      ["nust", "fast-islamabad", "qau", "bahria", "cust"].map(async (slug) => {
+        const uni = await prisma.university.findUniqueOrThrow({
+          where: { cityId_slug: { cityId: islamabad.id, slug } },
+        });
+        return [slug, uni] as const;
+      }),
+    ),
+  );
 
   const sampleHostels = [
     {
@@ -171,8 +186,8 @@ async function main() {
       longitude: 72.9991,
       pricePerBed: 12000,
       genderPolicy: "male" as const,
-      areaId: g11.id,
-      universityIds: [nust.id, fast.id],
+      areaId: areaBySlug["g-11"].id,
+      universityIds: [uniBySlug.nust.id, uniBySlug["fast-islamabad"].id],
     },
     {
       name: "Scholars Girls Residence",
@@ -181,8 +196,8 @@ async function main() {
       longitude: 72.985,
       pricePerBed: 15000,
       genderPolicy: "female" as const,
-      areaId: null,
-      universityIds: [fast.id],
+      areaId: areaBySlug["h-9"].id,
+      universityIds: [uniBySlug["fast-islamabad"].id],
     },
     {
       name: "Capital Student Lodge",
@@ -191,8 +206,98 @@ async function main() {
       longitude: 73.0752,
       pricePerBed: 10000,
       genderPolicy: "mixed" as const,
+      areaId: areaBySlug["i-8"].id,
+      universityIds: [uniBySlug.nust.id],
+    },
+    {
+      name: "NUST Gate Boys Hostel",
+      address: "Sector H-12 access road, Islamabad",
+      latitude: 33.6438,
+      longitude: 72.9955,
+      pricePerBed: 13500,
+      genderPolicy: "male" as const,
+      areaId: areaBySlug["h-8"].id,
+      universityIds: [uniBySlug.nust.id],
+    },
+    {
+      name: "Olive Girls Hostel F-8",
+      address: "Street 9, F-8/3, Islamabad",
+      latitude: 33.7152,
+      longitude: 73.0418,
+      pricePerBed: 18000,
+      genderPolicy: "female" as const,
+      areaId: areaBySlug["f-8"].id,
+      universityIds: [uniBySlug.bahria.id],
+    },
+    {
+      name: "QAU Campus View Lodge",
+      address: "Near Quaid-i-Azam University, Islamabad",
+      latitude: 33.7462,
+      longitude: 73.1355,
+      pricePerBed: 11000,
+      genderPolicy: "male" as const,
       areaId: null,
-      universityIds: [nust.id],
+      universityIds: [uniBySlug.qau.id],
+    },
+    {
+      name: "Bahria Heights Residence",
+      address: "E-8 Naval Complex road, Islamabad",
+      latitude: 33.7128,
+      longitude: 73.0382,
+      pricePerBed: 16000,
+      genderPolicy: "mixed" as const,
+      areaId: areaBySlug["f-10"].id,
+      universityIds: [uniBySlug.bahria.id],
+    },
+    {
+      name: "CUST Corner Hostel",
+      address: "Near CUST, Zone V, Islamabad",
+      latitude: 33.5668,
+      longitude: 73.0712,
+      pricePerBed: 9500,
+      genderPolicy: "male" as const,
+      areaId: null,
+      universityIds: [uniBySlug.cust.id],
+    },
+    {
+      name: "G-10 Scholars Inn",
+      address: "Street 41, G-10/4, Islamabad",
+      latitude: 33.6765,
+      longitude: 73.0162,
+      pricePerBed: 12500,
+      genderPolicy: "female" as const,
+      areaId: areaBySlug["g-10"].id,
+      universityIds: [uniBySlug.nust.id, uniBySlug.bahria.id],
+    },
+    {
+      name: "Blue Pine Boys Hostel",
+      address: "Street 7, G-9/2, Islamabad",
+      latitude: 33.6901,
+      longitude: 73.0334,
+      pricePerBed: 10500,
+      genderPolicy: "male" as const,
+      areaId: areaBySlug["g-9"].id,
+      universityIds: [uniBySlug["fast-islamabad"].id],
+    },
+    {
+      name: "Rosewood Girls Hostel",
+      address: "Street 22, F-10/2, Islamabad",
+      latitude: 33.7024,
+      longitude: 73.0128,
+      pricePerBed: 17000,
+      genderPolicy: "female" as const,
+      areaId: areaBySlug["f-10"].id,
+      universityIds: [uniBySlug.qau.id, uniBySlug.bahria.id],
+    },
+    {
+      name: "Twin Cities Mixed Hostel",
+      address: "I-8/1, Islamabad",
+      latitude: 33.6651,
+      longitude: 73.0788,
+      pricePerBed: 11500,
+      genderPolicy: "mixed" as const,
+      areaId: areaBySlug["i-8"].id,
+      universityIds: [uniBySlug.cust.id, uniBySlug.nust.id],
     },
   ];
 

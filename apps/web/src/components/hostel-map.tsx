@@ -1,10 +1,11 @@
 "use client";
 
-import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import type { HostelCard } from "@/lib/api";
 import Link from "next/link";
+import { useEffect } from "react";
 
 const icon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -14,6 +15,27 @@ const icon = L.icon({
   iconAnchor: [12, 41],
 });
 
+function MapSync({ center }: { center: { lat: number; lng: number } }) {
+  const map = useMap();
+
+  useEffect(() => {
+    map.setView([center.lat, center.lng], map.getZoom(), { animate: false });
+  }, [map, center.lat, center.lng]);
+
+  useEffect(() => {
+    const el = map.getContainer();
+    const ro = new ResizeObserver(() => {
+      map.invalidateSize({ animate: false });
+    });
+    ro.observe(el);
+    // Leaflet often mounts at 0 height on mobile — fix after paint
+    requestAnimationFrame(() => map.invalidateSize({ animate: false }));
+    return () => ro.disconnect();
+  }, [map]);
+
+  return null;
+}
+
 export function HostelMap({
   hostels,
   center,
@@ -22,16 +44,22 @@ export function HostelMap({
   center: { lat: number; lng: number };
 }) {
   return (
-    <div className="h-[420px] overflow-hidden rounded-2xl ring-1 ring-black/10">
+    <div className="h-[min(42vh,320px)] overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white sm:h-[380px] lg:h-[420px]">
       <MapContainer
         center={[center.lat, center.lng]}
         zoom={12}
         scrollWheelZoom={false}
+        dragging
+        touchZoom
+        doubleClickZoom
         style={{ height: "100%", width: "100%" }}
       >
+        <MapSync center={center} />
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+          updateWhenIdle
+          keepBuffer={2}
         />
         {hostels.map((h) => (
           <Marker key={h.id} position={[h.coordinates.lat, h.coordinates.lng]} icon={icon}>

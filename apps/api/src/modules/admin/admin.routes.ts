@@ -8,6 +8,60 @@ import { AppError } from "../../shared/http.js";
 export const adminRouter = Router();
 adminRouter.use(requireAuth, requireAdmin);
 
+adminRouter.get(
+  "/hostels",
+  validate({
+    query: z.object({
+      cityId: z.coerce.number().int().positive().optional(),
+      verified: z.enum(["true", "false"]).optional(),
+      active: z.enum(["true", "false"]).optional(),
+    }),
+  }),
+  async (_req, res, next) => {
+    try {
+      const { cityId, verified, active } = res.locals.query as {
+        cityId?: number;
+        verified?: "true" | "false";
+        active?: "true" | "false";
+      };
+      const hostels = await prisma.hostel.findMany({
+        where: {
+          ...(cityId ? { cityId } : {}),
+          ...(verified != null ? { isVerified: verified === "true" } : {}),
+          ...(active != null ? { isActive: active === "true" } : {}),
+        },
+        orderBy: [{ isVerified: "asc" }, { createdAt: "desc" }],
+        take: 100,
+        include: {
+          city: { select: { id: true, name: true, slug: true } },
+          owner: { select: { id: true, name: true, phone: true, email: true } },
+          _count: { select: { images: true, reports: true } },
+        },
+      });
+      return ok(
+        res,
+        hostels.map((h) => ({
+          id: h.id,
+          name: h.name,
+          address: h.address,
+          phone: h.phone,
+          pricePerBed: Number(h.pricePerBed),
+          genderPolicy: h.genderPolicy,
+          isVerified: h.isVerified,
+          isActive: h.isActive,
+          city: h.city,
+          owner: h.owner,
+          imageCount: h._count.images,
+          reportCount: h._count.reports,
+          createdAt: h.createdAt,
+        })),
+      );
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 adminRouter.get("/reports", async (_req, res, next) => {
   try {
     const reports = await prisma.report.findMany({

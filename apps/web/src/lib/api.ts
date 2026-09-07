@@ -1,4 +1,14 @@
+import { clearAuthSession, getAccessToken, setAuthSession, type AuthOwner, type AuthSession } from "./auth";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
+
+/** Resolve relative `/uploads/...` paths against the API origin. */
+export function mediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  if (/^https?:\/\//i.test(url)) return url;
+  const origin = API_URL.replace(/\/api\/v1\/?$/, "");
+  return `${origin}${url.startsWith("/") ? url : `/${url}`}`;
+}
 
 export type ApiSuccess<T> = {
   success: true;
@@ -6,18 +16,46 @@ export type ApiSuccess<T> = {
   meta?: Record<string, unknown>;
 };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit & { auth?: boolean }): Promise<T> {
+  const headers: Record<string, string> = {
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  if (!isFormData && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  if (init?.auth) {
+    const token = getAccessToken();
+    if (!token) throw new Error("Not signed in");
+    headers.Authorization = `Bearer ${token}`;
+  }
+
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {}),
-    },
+    headers,
     cache: "no-store",
   });
-  const json = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json?.error?.message ?? "Request failed");
+
+  let json: {
+    success?: boolean;
+    data?: T;
+    error?: { message?: string };
+    message?: string;
+  } = {};
+  try {
+    json = await res.json();
+  } catch {
+    /* non-JSON body */
+  }
+
+  if (!res.ok || json.success === false) {
+    if (res.status === 401 && init?.auth) clearAuthSession();
+    if (res.status === 429) {
+      throw new Error("Too many requests — wait a moment and try again");
+    }
+    throw new Error(json?.error?.message ?? json?.message ?? "Request failed");
   }
   return json.data as T;
 }
@@ -64,12 +102,54 @@ export type HostelDetail = Omit<HostelCard, "amenityNames" | "citySlug"> & {
   owner: { name: string; phone: string };
 };
 
+export type OwnerHostel = {
+  id: number;
+  name: string;
+  rating: number;
+  availableBeds: number;
+  isVerified: boolean;
+  isActive: boolean;
+  inquiries: number;
+  views: number;
+};
+
+export type AdminHostel = {
+  id: number;
+  name: string;
+  address: string;
+  phone: string;
+  pricePerBed: number;
+  genderPolicy: string;
+  isVerified: boolean;
+  isActive: boolean;
+  city: { id: number; name: string; slug: string };
+  owner: { id: number; name: string; phone: string; email: string };
+  imageCount: number;
+  reportCount: number;
+  createdAt: string;
+};
+
+export type AdminReport = {
+  id: number;
+  reason: string;
+  note: string | null;
+  status: string;
+  createdAt: string;
+  hostel: { id: number; name: string; cityId: number; isActive: boolean };
+};
+
 export const api = {
   cities: () => request<City[]>("/locations/cities"),
   universities: (citySlug: string) =>
     request<Array<{ id: number; name: string; slug: string }>>(
       `/locations/cities/${citySlug}/universities`,
     ),
+  areas: (citySlug: string) =>
+    request<Array<{ id: number; name: string; slug: string }>>(
+      `/locations/cities/${citySlug}/areas`,
+    ),
+  amenities: () =>
+    request<Array<{ id: number; name: string; iconKey: string | null }>>("/locations/amenities"),
   nearby: (params: URLSearchParams) => request<HostelCard[]>(`/hostels/nearby?${params}`),
   search: (params: URLSearchParams) => request<HostelCard[]>(`/hostels?${params}`),
   hostel: (id: number) => request<HostelDetail>(`/hostels/${id}`),
@@ -82,6 +162,56 @@ export const api = {
     request<{ id: number }>(`/hostels/${id}/reports`, {
       method: "POST",
       body: JSON.stringify(body),
+    }),
+
+  register: (body: { email: string; password: string; name: string; phone: string }) =>
+    request<AuthOwner>("/auth/owner/register", { method: "POST", body: JSON.stringify(body) }),
+
+  login: async (body: { email: string; password: string }) => {
+    const data = await request<AuthSession>("/auth/owner/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+    setAuthSession(data);
+    return data;
+  },
+
+  ownerHostels: () => request<OwnerHostel[]>("/owner/hostels", { auth: true }),
+
+  createHostel: (body: Record<string, unknown>) =>
+    request<{ id: number; name: string }>("/owner/hostels", {
+      method: "POST",
+      body: JSON.stringify(body),
+      auth: true,
+    }),
+
+  uploadHostelImage: (id: number, file: File) => {
+    const form = new FormData();
+    form.append("image", file);
+    return request<{ id: number; imageUrl: string }>(`/owner/hostels/${id}/images`, {
+      method: "POST",
+      body: form,
+      auth: true,
+    });
+  },
+
+  adminHostels: (params?: URLSearchParams) =>
+    request<AdminHostel[]>(`/admin/hostels${params ? `?${params}` : ""}`, { auth: true }),
+
+  adminReports: () => request<AdminReport[]>("/admin/reports", { auth: true }),
+
+  verifyHostel: (id: number, verified: boolean) =>
+    request<{ id: number; isVerified: boolean }>(`/admin/hostels/${id}/verify`, {
+      method: "POST",
+      body: JSON.stringify({ verified }),
+      auth: true,
+    }),
+
+  resolveReport: (id: number, status: "resolved" | "dismissed", unpublish?: boolean) =>
+    request<{ id: number; status: string }>(`/admin/reports/${id}/resolve`, {
+      method: "POST",
+      body: JSON.stringify({ status, unpublish }),
+      auth: true,
     }),
 };
 

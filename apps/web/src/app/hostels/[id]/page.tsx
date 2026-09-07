@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { api, getSessionId, type HostelDetail } from "@/lib/api";
+import Link from "next/link";
+import { api, getSessionId, mediaUrl, type HostelDetail } from "@/lib/api";
 
 function waLink(phone: string, hostelName: string) {
   const digits = phone.replace(/\D/g, "");
-  const text = encodeURIComponent(`Hi, I found ${hostelName} on Hostel Hub and want to ask about availability.`);
+  const text = encodeURIComponent(
+    `Hi, I found ${hostelName} on Hostel Hub and want to ask about availability.`,
+  );
   return `https://wa.me/${digits}?text=${text}`;
 }
 
@@ -21,10 +24,18 @@ export default function HostelDetailPage() {
   useEffect(() => {
     const id = Number(params.id);
     if (!id) return;
+    let cancelled = false;
     api
       .hostel(id)
-      .then(setHostel)
-      .catch((e) => setError(e.message));
+      .then((data) => {
+        if (!cancelled) setHostel(data);
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [params.id]);
 
   async function track(channel: "call" | "whatsapp") {
@@ -51,135 +62,157 @@ export default function HostelDetailPage() {
   }
 
   if (error) {
-    return <p className="mx-auto max-w-3xl px-4 py-10 text-red-700">{error}</p>;
+    return (
+      <div className="hh-page max-w-3xl">
+        <p className="hh-error">{error}</p>
+        <Link href="/discover" className="hh-btn hh-btn-primary mt-4">
+          Back to Discover
+        </Link>
+      </div>
+    );
   }
   if (!hostel) {
-    return <p className="mx-auto max-w-3xl px-4 py-10 text-black/60">Loading…</p>;
+    return <p className="hh-page max-w-3xl text-[var(--color-muted)]">Loading hostel…</p>;
   }
 
   const whatsapp = hostel.whatsapp ?? hostel.phone;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
-      <div className="overflow-hidden rounded-3xl bg-white/70 shadow-sm ring-1 ring-black/5">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={hostel.images[0]?.url ?? hostel.image ?? "https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=1200"}
-          alt={hostel.name}
-          className="h-64 w-full object-cover"
-        />
-        <div className="p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h1 className="font-[family-name:var(--font-display)] text-4xl text-[var(--color-forest)]">
-                {hostel.name}
-              </h1>
-              <p className="mt-1 text-black/70">
-                {hostel.address} · {hostel.city.name}
-              </p>
-            </div>
-            <span className="rounded-full bg-[var(--color-mist)] px-3 py-1 text-xs font-bold">
-              {hostel.isVerified ? "Verified" : "Unverified"}
-            </span>
-          </div>
+    <div className="mx-auto w-full max-w-3xl px-4 py-6 pb-28 sm:py-10 sm:pb-12">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={
+          mediaUrl(hostel.images[0]?.url ?? hostel.image) ??
+          "https://picsum.photos/seed/hostel-detail/1200/700"
+        }
+        alt={hostel.name}
+        className="h-52 w-full border border-[var(--color-border)] object-cover sm:h-72"
+        loading="eager"
+        decoding="async"
+      />
 
-          <p className="mt-4 max-w-2xl text-black/80">{hostel.description}</p>
+      <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.02em] text-[var(--color-ink)] sm:text-4xl">
+            {hostel.name}
+          </h1>
+          <p className="mt-2 text-sm text-[var(--color-muted)] sm:text-base">
+            {hostel.address}, {hostel.city.name}
+          </p>
+        </div>
+        <span className={`hh-tag ${hostel.isVerified ? "" : "hh-tag-warn"}`}>
+          {hostel.isVerified ? "Verified" : "Unverified"}
+        </span>
+      </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl bg-[var(--color-sand)] p-4">
-              <p className="text-xs uppercase tracking-wide text-black/50">Price</p>
-              <p className="text-xl font-semibold">Rs {hostel.pricing.perBed.toLocaleString()}</p>
-            </div>
-            <div className="rounded-2xl bg-[var(--color-sand)] p-4">
-              <p className="text-xs uppercase tracking-wide text-black/50">Beds</p>
-              <p className="text-xl font-semibold">
-                {hostel.capacity.available}/{hostel.capacity.total}
-              </p>
-            </div>
-            <div className="rounded-2xl bg-[var(--color-sand)] p-4">
-              <p className="text-xs uppercase tracking-wide text-black/50">Policy</p>
-              <p className="text-xl font-semibold capitalize">{hostel.genderPolicy}</p>
-            </div>
-          </div>
+      {hostel.description && (
+        <p className="mt-5 max-w-[65ch] text-base leading-relaxed text-[var(--color-muted)]">
+          {hostel.description}
+        </p>
+      )}
 
-          <div className="mt-6 flex flex-wrap gap-2">
-            {hostel.amenities.map((a) => (
-              <span key={a.id} className="rounded-full bg-black/5 px-3 py-1 text-sm">
-                {a.name}
-              </span>
-            ))}
-          </div>
+      <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-[var(--color-border)] py-5 text-sm sm:text-base">
+        <div>
+          <dt className="text-[var(--color-muted)]">Price / bed</dt>
+          <dd className="mt-1 font-semibold">Rs {hostel.pricing.perBed.toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt className="text-[var(--color-muted)]">Beds free</dt>
+          <dd className="mt-1 font-semibold">
+            {hostel.capacity.available} of {hostel.capacity.total}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-[var(--color-muted)]">Gender</dt>
+          <dd className="mt-1 font-semibold capitalize">{hostel.genderPolicy}</dd>
+        </div>
+      </dl>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            <a
-              href={`tel:${hostel.phone}`}
-              onClick={() => void track("call")}
-              className="rounded-full bg-[var(--color-forest)] px-5 py-3 text-sm font-bold text-white"
-            >
-              Call owner
-            </a>
-            <a
-              href={waLink(whatsapp, hostel.name)}
-              target="_blank"
-              rel="noreferrer"
-              onClick={() => void track("whatsapp")}
-              className="rounded-full bg-[var(--color-clay)] px-5 py-3 text-sm font-bold text-white"
-            >
-              WhatsApp
-            </a>
-            <button
-              type="button"
-              onClick={() => setReportOpen((v) => !v)}
-              className="rounded-full px-5 py-3 text-sm font-semibold ring-1 ring-black/15"
-            >
-              Report listing
-            </button>
-          </div>
+      {hostel.amenities.length > 0 && (
+        <p className="mt-5 text-sm text-[var(--color-muted)]">
+          Amenities: {hostel.amenities.map((a) => a.name).join(", ")}
+        </p>
+      )}
 
-          {reportOpen && (
-            <div className="mt-4 rounded-2xl bg-black/5 p-4">
-              <label className="text-sm font-semibold">
-                Reason
-                <select
-                  className="mt-1 block w-full rounded-lg border border-black/15 bg-white px-3 py-2"
-                  value={reportReason}
-                  onChange={(e) => setReportReason(e.target.value)}
-                >
-                  <option value="fake">Fake listing</option>
-                  <option value="wrong_price">Wrong price</option>
-                  <option value="wrong_location">Wrong location</option>
-                  <option value="inappropriate">Inappropriate</option>
-                  <option value="other">Other</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() => void submitReport()}
-                className="mt-3 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white"
-              >
-                Submit report
-              </button>
-            </div>
+      <div className="mt-8 hidden flex-wrap gap-3 sm:flex">
+        <a href={`tel:${hostel.phone}`} onClick={() => void track("call")} className="hh-btn hh-btn-primary">
+          Call owner
+        </a>
+        <a
+          href={waLink(whatsapp, hostel.name)}
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => void track("whatsapp")}
+          className="hh-btn hh-btn-ghost"
+        >
+          WhatsApp
+        </a>
+        <button type="button" onClick={() => setReportOpen((v) => !v)} className="hh-btn hh-btn-ghost">
+          Report listing
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setReportOpen((v) => !v)}
+        className="mt-6 text-sm font-semibold underline underline-offset-2 sm:hidden"
+      >
+        Report listing
+      </button>
+
+      {reportOpen && (
+        <div className="hh-panel mt-4">
+          <label className="text-sm font-semibold">
+            Reason
+            <select className="hh-field" value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
+              <option value="fake">Fake listing</option>
+              <option value="wrong_price">Wrong price</option>
+              <option value="wrong_location">Wrong location</option>
+              <option value="inappropriate">Inappropriate</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => void submitReport()} className="hh-btn hh-btn-primary mt-3">
+            Submit report
+          </button>
+        </div>
+      )}
+
+      {toast && <p className="mt-4 text-sm text-[var(--color-pale-green-ink)]">{toast}</p>}
+
+      <section className="mt-12">
+        <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em] text-[var(--color-ink)]">
+          Reviews
+        </h2>
+        <div className="mt-3 border-t border-[var(--color-border)]">
+          {hostel.reviews.length === 0 && (
+            <p className="hh-empty mt-4">No reviews yet.</p>
           )}
-
-          {toast && <p className="mt-4 text-sm text-[var(--color-forest)]">{toast}</p>}
-
-          <section className="mt-10">
-            <h2 className="text-xl font-semibold">Reviews</h2>
-            <div className="mt-3 space-y-3">
-              {hostel.reviews.length === 0 && (
-                <p className="text-sm text-black/60">No reviews yet.</p>
-              )}
-              {hostel.reviews.map((r, idx) => (
-                <div key={idx} className="rounded-xl bg-white p-3 ring-1 ring-black/5">
-                  <p className="text-sm font-semibold">
-                    ★ {r.rating} · {r.author}
-                  </p>
-                  {r.comment && <p className="mt-1 text-sm text-black/75">{r.comment}</p>}
-                </div>
-              ))}
+          {hostel.reviews.map((r, idx) => (
+            <div key={idx} className="border-b border-[var(--color-border)] py-4">
+              <p className="text-sm font-semibold">
+                {r.rating}/5 - {r.author}
+              </p>
+              {r.comment && <p className="mt-1 text-sm text-[var(--color-muted)]">{r.comment}</p>}
             </div>
-          </section>
+          ))}
+        </div>
+      </section>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-canvas)_94%,white)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+        <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2">
+          <a href={`tel:${hostel.phone}`} onClick={() => void track("call")} className="hh-btn hh-btn-primary">
+            Call
+          </a>
+          <a
+            href={waLink(whatsapp, hostel.name)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() => void track("whatsapp")}
+            className="hh-btn hh-btn-ghost bg-white"
+          >
+            WhatsApp
+          </a>
         </div>
       </div>
     </div>

@@ -17,5 +17,21 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional local API container (requires build). Prefer `npm run dev:api` day-to-day.
+  # api:
+  #   build:
+  #     context: .
+  #     dockerfile: apps/api/Dockerfile
+  #   ports:
+  #     - "3001:3001"
+  #   environment:
+  #     DATABASE_URL: postgresql://hostel:hostel@db:5432/hostel_hub?schema=public
+  #     CORS_ORIGIN: http://localhost:3000
+  #     PUBLIC_BASE_URL: http://localhost:3001
+  #     STORAGE_DRIVER: local
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
 volumes:
   hostel_hub_pgdata:

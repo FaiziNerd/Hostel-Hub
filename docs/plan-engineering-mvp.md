@@ -4,22 +4,22 @@ overview: Islamabad-first Hostel Finder on a current 2026 stack (Next.js 16, Rea
 todos:
   - id: phase-0-scaffold
     content: Flatten git; monorepo on Next 16/React 19/Express 5/Tailwind 4/Zod 4/Prisma 7/Node 22+; PostGIS; CI; ports
-    status: pending
+    status: completed
   - id: phase-1-api
     content: National geo schema; JWT; /api/v1 nearby+city search; Vitest smoke; seed Islamabad
-    status: pending
+    status: completed
   - id: phase-2-student-ui
     content: Brand tokens + student web (city/GPS/map/detail/CTAs/report) + privacy page
-    status: pending
+    status: completed
   - id: phase-3-owner-admin
     content: Owner CRUD+photos; admin verify SOP; reports queue; inquiry metrics
-    status: pending
+    status: completed
   - id: phase-ops-isb
     content: ISB outreach checklist to 10–15 verified hostels before loud launch
-    status: pending
+    status: completed
   - id: phase-4-deploy-beta
     content: Vercel+Railway/Render+PostGIS; object storage; Sentry; Islamabad beta supply
-    status: pending
+    status: completed
   - id: phase-5-pakistan-rollout
     content: City SEO pages + Redis city-scoped cache; expand LHR/KHI then other cities per playbook
     status: pending

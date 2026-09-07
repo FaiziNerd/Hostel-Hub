@@ -27,11 +27,13 @@ export function createApp() {
     res.json({ ok: true, service: "hostel-hub-api" });
   });
 
+  // Only throttle mutating requests — GETs (admin/owner dashboards) must not share this budget.
   const writeLimiter = rateLimit({
     windowMs: 60_000,
-    max: 30,
+    max: 60,
     standardHeaders: true,
     legacyHeaders: false,
+    skip: (req) => req.method === "GET" || req.method === "HEAD" || req.method === "OPTIONS",
   });
 
   const api = express.Router();

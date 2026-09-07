@@ -31,6 +31,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
   }
   console.error(err);
+  void import("../infrastructure/sentry.js")
+    .then(({ Sentry }) => Sentry.captureException(err))
+    .catch(() => undefined);
   return res.status(500).json({
     success: false,
     error: { code: "INTERNAL_ERROR", message: "Something went wrong" },
