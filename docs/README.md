@@ -18,10 +18,10 @@ Both are needed for Islamabad MVP. Post-MVP items (monetization, Urdu, Redis, et
 
 ## Still to create during build (not missing plans)
 
-These get written when we implement:
+These are now started:
 
-- `docs/outreach-islamabad.md`
-- `docs/trust.md`
-- `docs/privacy.md`
-- `docs/ux.md`
-- `docs/ROADMAP.md`
+- [x] `docs/outreach-islamabad.md`
+- [x] `docs/trust.md`
+- [x] `docs/privacy.md`
+- [x] `docs/ux.md`
+- [x] `docs/ROADMAP.md`
