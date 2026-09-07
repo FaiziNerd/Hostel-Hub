@@ -1,0 +1,247 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum GenderPolicy {
+  male
+  female
+  mixed
+}
+
+enum LaunchStatus {
+  planned
+  beta
+  live
+}
+
+enum OwnerRole {
+  owner
+  admin
+}
+
+enum ReportReason {
+  fake
+  wrong_price
+  wrong_location
+  inappropriate
+  other
+}
+
+enum InquiryChannel {
+  call
+  whatsapp
+  form
+}
+
+model Province {
+  id     Int    @id @default(autoincrement())
+  name   String @unique
+  code   String @unique
+  cities City[]
+
+  @@map("provinces")
+}
+
+model City {
+  id           Int          @id @default(autoincrement())
+  provinceId   Int          @map("province_id")
+  province     Province     @relation(fields: [provinceId], references: [id])
+  name         String
+  slug         String       @unique
+  centerLat    Float        @map("center_lat")
+  centerLng    Float        @map("center_lng")
+  isActive     Boolean      @default(true) @map("is_active")
+  launchStatus LaunchStatus @default(planned) @map("launch_status")
+  areas        Area[]
+  universities University[]
+  hostels      Hostel[]
+
+  @@index([launchStatus, isActive])
+  @@map("cities")
+}
+
+model Area {
+  id       Int      @id @default(autoincrement())
+  cityId   Int      @map("city_id")
+  city     City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name     String
+  slug     String
+  hostels  Hostel[]
+
+  @@unique([cityId, slug])
+  @@map("areas")
+}
+
+model University {
+  id        Int                @id @default(autoincrement())
+  cityId    Int                @map("city_id")
+  city      City               @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  name      String
+  slug      String
+  latitude  Float?
+  longitude Float?
+  hostels   HostelUniversity[]
+
+  @@unique([cityId, slug])
+  @@map("universities")
+}
+
+model Owner {
+  id                Int       @id @default(autoincrement())
+  email             String    @unique
+  name              String
+  phone             String
+  passwordHash      String    @map("password_hash")
+  role              OwnerRole @default(owner)
+  isVerified        Boolean   @default(false) @map("is_verified")
+  verificationToken String?   @map("verification_token")
+  hostels           Hostel[]
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@map("owners")
+}
+
+model Hostel {
+  id            Int                @id @default(autoincrement())
+  ownerId       Int                @map("owner_id")
+  owner         Owner              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cityId        Int                @map("city_id")
+  city          City               @relation(fields: [cityId], references: [id])
+  areaId        Int?               @map("area_id")
+  area          Area?              @relation(fields: [areaId], references: [id])
+  name          String
+  description   String?
+  address       String
+  phone         String
+  whatsapp      String?
+  latitude      Float
+  longitude     Float
+  pricePerBed   Decimal            @map("price_per_bed") @db.Decimal(10, 2)
+  totalBeds     Int                @map("total_beds")
+  availableBeds Int                @map("available_beds")
+  genderPolicy  GenderPolicy       @default(mixed) @map("gender_policy")
+  checkInTime   String             @default("14:00") @map("check_in_time")
+  checkOutTime  String             @default("11:00") @map("check_out_time")
+  isActive      Boolean            @default(true) @map("is_active")
+  isVerified    Boolean            @default(false) @map("is_verified")
+  rating        Decimal            @default(0) @db.Decimal(3, 2)
+  totalReviews  Int                @default(0) @map("total_reviews")
+  amenities     HostelAmenity[]
+  universities  HostelUniversity[]
+  images        HostelImage[]
+  reviews       Review[]
+  inquiries     Inquiry[]
+  reports       Report[]
+  pageviews     Pageview[]
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+
+  @@index([cityId, isActive, isVerified])
+  @@index([genderPolicy])
+  @@map("hostels")
+}
+
+model Amenity {
+  id      Int             @id @default(autoincrement())
+  name    String          @unique
+  iconKey String?         @map("icon_key")
+  hostels HostelAmenity[]
+
+  @@map("amenities")
+}
+
+model HostelAmenity {
+  hostelId  Int     @map("hostel_id")
+  amenityId Int     @map("amenity_id")
+  hostel    Hostel  @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  amenity   Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([hostelId, amenityId])
+  @@map("hostel_amenities")
+}
+
+model HostelUniversity {
+  hostelId     Int        @map("hostel_id")
+  universityId Int        @map("university_id")
+  hostel       Hostel     @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  university   University @relation(fields: [universityId], references: [id], onDelete: Cascade)
+
+  @@id([hostelId, universityId])
+  @@map("hostel_universities")
+}
+
+model HostelImage {
+  id         Int      @id @default(autoincrement())
+  hostelId   Int      @map("hostel_id")
+  hostel     Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  imageUrl   String   @map("image_url")
+  altText    String?  @map("alt_text")
+  isPrimary  Boolean  @default(false) @map("is_primary")
+  orderIndex Int      @default(0) @map("order_index")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([hostelId])
+  @@map("hostel_images")
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  hostelId   Int      @map("hostel_id")
+  hostel     Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  rating     Int
+  comment    String?
+  authorName String   @map("author_name")
+  authorEmail String  @map("author_email")
+  isApproved Boolean  @default(true) @map("is_approved")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([hostelId])
+  @@map("reviews")
+}
+
+model Inquiry {
+  id        Int            @id @default(autoincrement())
+  hostelId  Int            @map("hostel_id")
+  hostel    Hostel         @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  channel   InquiryChannel
+  sessionId String         @map("session_id")
+  message   String?
+  createdAt DateTime       @default(now()) @map("created_at")
+
+  @@index([hostelId, createdAt])
+  @@map("inquiries")
+}
+
+model Report {
+  id        Int          @id @default(autoincrement())
+  hostelId  Int          @map("hostel_id")
+  hostel    Hostel       @relation(fields: [hostelId], references: [id], onDelete: Cascade)
+  reason    ReportReason
+  note      String?
+  sessionId String       @map("session_id")
+  status    String       @default("open")
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@index([hostelId, status])
+  @@index([createdAt])
+  @@map("reports")
+}
+
+model Pageview {
+  id            Int      @id @default(autoincrement())
+  hostelId      Int?     @map("hostel_id")
+  hostel        Hostel?  @relation(fields: [hostelId], references: [id], onDelete: SetNull)
+  eventType     String   @map("event_type")
+  userSessionId String   @map("user_session_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([hostelId, createdAt])
+  @@map("pageviews")
+}
