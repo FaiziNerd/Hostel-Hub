@@ -2,8 +2,20 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { api, type City, type OwnerHostel } from "@/lib/api";
 import { clearAuthSession, useAuthOwner } from "@/lib/auth";
+import { formatNumber } from "@/lib/format";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+const MapPinPicker = dynamic(
+  () => import("@/components/map-pin-picker").then((m) => m.MapPinPicker),
+  {
+    ssr: false,
+    loading: () => <div className="hh-surface h-56 animate-pulse sm:h-64" aria-hidden />,
+  },
+);
 
 type Mode = "login" | "register";
 
@@ -47,8 +59,11 @@ export default function OwnerPage() {
   const [createOk, setCreateOk] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
 
   const activeOwner = sessionOwner;
+  const isEditing = editingId != null;
 
   const selectedCity = useMemo(
     () => cities.find((c) => c.id === cityId) ?? null,
@@ -56,9 +71,7 @@ export default function OwnerPage() {
   );
 
   useEffect(() => {
-    if (ownerId == null) {
-      return;
-    }
+    if (ownerId == null) return;
     let cancelled = false;
 
     void (async () => {
@@ -72,7 +85,10 @@ export default function OwnerPage() {
       } catch (e) {
         if (cancelled) return;
         setDashError(e instanceof Error ? e.message : "Failed to load listings");
-        if (String((e as Error).message).includes("signed in") || String((e as Error).message).includes("token")) {
+        if (
+          String((e as Error).message).includes("signed in") ||
+          String((e as Error).message).includes("token")
+        ) {
           clearAuthSession();
         }
       } finally {
@@ -108,7 +124,7 @@ export default function OwnerPage() {
   }, [ownerId]);
 
   useEffect(() => {
-    if (!selectedCity) return;
+    if (!selectedCity || isEditing) return;
     let cancelled = false;
     const city = selectedCity;
 
@@ -139,7 +155,7 @@ export default function OwnerPage() {
     return () => {
       cancelled = true;
     };
-  }, [selectedCity]);
+  }, [selectedCity, isEditing]);
 
   async function onAuth(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -168,9 +184,66 @@ export default function OwnerPage() {
   function logout() {
     clearAuthSession();
     setHostels([]);
+    resetForm();
   }
 
-  async function onCreate(e: FormEvent) {
+  function resetForm(center?: { lat: number; lng: number }) {
+    setEditingId(null);
+    setForm({
+      ...emptyForm,
+      latitude: center ? String(center.lat) : selectedCity ? String(selectedCity.center.lat) : "",
+      longitude: center ? String(center.lng) : selectedCity ? String(selectedCity.center.lng) : "",
+    });
+    setAmenityIds([]);
+    setUniversityIds([]);
+    setAreaId("");
+    setPhotoFile(null);
+    setCreateError(null);
+    setCreateOk(null);
+  }
+
+  async function startEdit(id: number) {
+    setEditLoading(true);
+    setCreateError(null);
+    setCreateOk(null);
+    try {
+      const detail = await api.ownerHostel(id);
+      setEditingId(detail.id);
+      setCityId(detail.city.id);
+      const [areaList, uniList] = await Promise.all([
+        api.areas(detail.city.slug),
+        api.universities(detail.city.slug),
+      ]);
+      setAreas(areaList);
+      setUniversities(uniList);
+      setAreaId(detail.areaId ?? "");
+      setAmenityIds(detail.amenityIds);
+      setUniversityIds(detail.universityIds);
+      setForm({
+        name: detail.name,
+        description: detail.description ?? "",
+        address: detail.address,
+        phone: detail.phone,
+        whatsapp: detail.whatsapp ?? "",
+        pricePerBed: String(detail.pricePerBed),
+        totalBeds: String(detail.totalBeds),
+        availableBeds: String(detail.availableBeds),
+        genderPolicy: detail.genderPolicy,
+        latitude: String(detail.coordinates.lat),
+        longitude: String(detail.coordinates.lng),
+        checkInTime: detail.checkInTime,
+        checkOutTime: detail.checkOutTime,
+      });
+      setPhotoFile(null);
+      document.getElementById("owner-listing-form")?.scrollIntoView({ behavior: "smooth" });
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Could not load listing");
+    } finally {
+      setEditLoading(false);
+    }
+  }
+
+  async function onSubmitListing(e: FormEvent) {
     e.preventDefault();
     if (cityId === "") {
       setCreateError("Pick a city");
@@ -179,71 +252,78 @@ export default function OwnerPage() {
     setCreating(true);
     setCreateError(null);
     setCreateOk(null);
+    const payload = {
+      name: form.name,
+      description: form.description || undefined,
+      address: form.address,
+      areaId: areaId === "" ? undefined : areaId,
+      phone: form.phone,
+      whatsapp: form.whatsapp || undefined,
+      latitude: Number(form.latitude),
+      longitude: Number(form.longitude),
+      pricePerBed: Number(form.pricePerBed),
+      totalBeds: Number(form.totalBeds),
+      availableBeds: Number(form.availableBeds),
+      genderPolicy: form.genderPolicy,
+      amenityIds,
+      universityIds,
+      checkInTime: form.checkInTime,
+      checkOutTime: form.checkOutTime,
+    };
     try {
-      const created = await api.createHostel({
-        name: form.name,
-        description: form.description || undefined,
-        address: form.address,
-        cityId,
-        areaId: areaId === "" ? undefined : areaId,
-        phone: form.phone,
-        whatsapp: form.whatsapp || undefined,
-        latitude: Number(form.latitude),
-        longitude: Number(form.longitude),
-        pricePerBed: Number(form.pricePerBed),
-        totalBeds: Number(form.totalBeds),
-        availableBeds: Number(form.availableBeds),
-        genderPolicy: form.genderPolicy,
-        amenityIds,
-        universityIds,
-        checkInTime: form.checkInTime,
-        checkOutTime: form.checkOutTime,
-      });
-      if (photoFile) {
-        await api.uploadHostelImage(created.id, photoFile);
+      if (isEditing && editingId != null) {
+        const updated = await api.updateHostel(editingId, payload);
+        if (photoFile) await api.uploadHostelImage(updated.id, photoFile);
+        setCreateOk(`Updated “${updated.name}”.`);
+        setHostels(await api.ownerHostels());
+        setPhotoFile(null);
+      } else {
+        const created = await api.createHostel({ ...payload, cityId });
+        if (photoFile) await api.uploadHostelImage(created.id, photoFile);
+        setCreateOk(`Listed “${created.name}”. Pending verification.`);
+        resetForm(selectedCity?.center);
+        setHostels(await api.ownerHostels());
       }
-      setCreateOk(`Listed “${created.name}”. Pending verification.`);
-      setForm({
-        ...emptyForm,
-        latitude: selectedCity ? String(selectedCity.center.lat) : "",
-        longitude: selectedCity ? String(selectedCity.center.lng) : "",
-      });
-      setAmenityIds([]);
-      setUniversityIds([]);
-      setAreaId("");
-      setPhotoFile(null);
-      setHostels(await api.ownerHostels());
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Could not create listing");
+      setCreateError(
+        err instanceof Error
+          ? err.message
+          : isEditing
+            ? "Could not update listing"
+            : "Could not create listing",
+      );
     } finally {
       setCreating(false);
     }
   }
 
+  const pinLat = Number(form.latitude);
+  const pinLng = Number(form.longitude);
+
   if (!activeOwner) {
     return (
       <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--color-ink)] sm:text-4xl">
-          List your hostel
-        </h1>
-        <p className="mt-3 text-[var(--color-muted)]">
+        <h1 className="hh-page-title">List your hostel</h1>
+        <p className="hh-page-lede">
           Free listings for Islamabad owners. Students reach you by Call or WhatsApp.
         </p>
 
-        <div className="mt-6 flex gap-2 text-sm font-semibold">
+        <div className="mt-6 flex gap-2 text-sm font-medium tracking-[-0.02em]">
           <button
             type="button"
-            className={`rounded-lg px-3 py-2 ${mode === "login" ? "bg-[var(--color-accent)] text-white" : "bg-white/70"}`}
+            className={`hh-seg ${mode === "login" ? "hh-seg-active" : ""}`}
+            aria-pressed={mode === "login"}
             onClick={() => setMode("login")}
           >
-            Sign in
+            Sign In
           </button>
           <button
             type="button"
-            className={`rounded-lg px-3 py-2 ${mode === "register" ? "bg-[var(--color-accent)] text-white" : "bg-white/70"}`}
+            className={`hh-seg ${mode === "register" ? "hh-seg-active" : ""}`}
+            aria-pressed={mode === "register"}
             onClick={() => setMode("register")}
           >
-            Create account
+            Create Account
           </button>
         </div>
 
@@ -251,22 +331,26 @@ export default function OwnerPage() {
           {mode === "register" && (
             <>
               <Field label="Name" name="name" required />
-              <Field label="Phone" name="phone" placeholder="03001234567" required />
+              <Field label="Phone" name="phone" type="tel" placeholder="0300 1234567" required />
             </>
           )}
           <Field label="Email" name="email" type="email" required />
           <Field label="Password" name="password" type="password" minLength={8} required />
-          {authError && <p className="text-sm text-red-700">{authError}</p>}
+          {authError && (
+            <p className="hh-error" role="alert">
+              {authError}
+            </p>
+          )}
           <button
             type="submit"
             disabled={authBusy}
-            className="w-full hh-btn hh-btn-primary disabled:opacity-60"
+            className={cn(buttonVariants(), "w-full")}
           >
-            {authBusy ? "Please wait…" : mode === "login" ? "Sign in" : "Register & sign in"}
+            {authBusy ? "Please wait." : mode === "login" ? "Sign In" : "Register & Sign In"}
           </button>
         </form>
 
-        <p className="mt-4 text-sm text-[var(--color-muted)]">
+        <p className="mt-4 text-sm text-[var(--muted-foreground)]">
           Demo owner: <code>owner@demo.hostelhub.local</code> / <code>DemoOwner123!</code>
         </p>
       </div>
@@ -277,73 +361,104 @@ export default function OwnerPage() {
     <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--color-ink)] sm:text-4xl">
-            Owner dashboard
-          </h1>
-          <p className="mt-1 text-[var(--color-muted)]">
+          <h1 className="hh-page-title">Owner dashboard</h1>
+          <p className="mt-1 text-[var(--muted-foreground)] tracking-[0.006em]">
             Signed in as {activeOwner.name} ({activeOwner.email})
             {activeOwner.role === "admin" ? " · admin" : ""}
           </p>
         </div>
         <div className="flex gap-3 text-sm">
           {activeOwner.role === "admin" && (
-            <Link href="/admin" className="rounded-lg bg-[var(--color-accent)] px-3 py-2 text-white">
+            <Link href="/admin" className={cn(buttonVariants({ size: "sm" }))}>
               Admin panel
             </Link>
           )}
-          <button type="button" onClick={logout} className="hh-btn hh-btn-ghost !py-2">
-            Sign out
+          <button
+            type="button"
+            onClick={logout}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+          >
+            Sign Out
           </button>
         </div>
       </div>
 
       <section className="mt-8">
-        <h2 className="text-xl font-semibold">Your listings</h2>
-        {dashError && <p className="mt-2 text-sm text-red-700">{dashError}</p>}
-        {loadingHostels && <p className="mt-2 text-sm text-[var(--color-muted)]">Loading…</p>}
-        <div className="mt-3 space-y-2">
+        <h2 className="hh-section-title text-xl">Your listings</h2>
+        {dashError && <p className="mt-2 hh-error">{dashError}</p>}
+        {loadingHostels && (
+          <p className="mt-2 text-sm text-[var(--muted-foreground)]" aria-live="polite">
+            Loading.
+          </p>
+        )}
+        <div className="mt-3 space-y-0 border-t border-[var(--border)]">
           {!loadingHostels && hostels.length === 0 && (
-            <p className="hh-empty">No listings yet — add your first hostel below.</p>
+            <p className="hh-empty mt-3">No listings yet - add your first hostel below.</p>
           )}
           {hostels.map((h) => (
             <div
               key={h.id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 py-3"
+              className="hh-row !flex !flex-wrap !items-center !justify-between gap-3 !py-3"
             >
               <div>
-                <Link href={`/hostels/${h.id}`} className="font-semibold hover:text-[var(--color-muted)]">
+                <Link
+                  href={`/hostels/${h.id}`}
+                  className="font-medium tracking-[-0.02em] transition-[color,filter] duration-[140ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-[var(--muted-foreground)]"
+                >
                   {h.name}
                 </Link>
-                <p className="text-sm text-[var(--color-muted)]">
-                  {h.availableBeds} beds · {h.views} views · {h.inquiries} inquiries
+                <p className="hh-nums text-sm text-[var(--muted-foreground)]">
+                  {formatNumber(h.availableBeds)} beds · {formatNumber(h.views)} views ·{" "}
+                  {formatNumber(h.inquiries)} inquiries
                 </p>
               </div>
-              <div className="flex gap-2 text-xs font-semibold">
-                <span className="hh-tag">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium tracking-[-0.02em]">
+                <span className={`hh-tag ${h.isVerified ? "" : "hh-tag-warn"}`}>
                   {h.isVerified ? "Verified" : "Unverified"}
                 </span>
-                <span className="hh-tag">
+                <span className={`hh-tag ${h.isActive ? "" : "hh-tag-warn"}`}>
                   {h.isActive ? "Active" : "Hidden"}
                 </span>
+                <button
+                  type="button"
+                  className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "text-xs")}
+                  onClick={() => void startEdit(h.id)}
+                  disabled={editLoading}
+                >
+                  Edit
+                </button>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      <section className="mt-10">
-        <h2 className="text-xl font-semibold">Add a hostel</h2>
-        <p className="mt-1 text-sm text-[var(--color-muted)]">
-          Map pin defaults to city center — adjust lat/lng to the real location.
+      <section className="mt-10" id="owner-listing-form">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="hh-section-title text-xl">{isEditing ? "Edit listing" : "Add a hostel"}</h2>
+          {isEditing && (
+            <button
+              type="button"
+              className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
+              onClick={() => resetForm()}
+            >
+              Cancel edit
+            </button>
+          )}
+        </div>
+        <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+          Click the map or drag the pin to set the location. Lat/lng fields stay editable.
         </p>
-        <form onSubmit={onCreate} className="mt-4 grid gap-3 hh-panel sm:grid-cols-2">
+        <form onSubmit={onSubmitListing} className="mt-4 grid gap-3 hh-panel sm:grid-cols-2">
           <label className="text-sm sm:col-span-2">
             City
             <select
               className="hh-field"
+              name="cityId"
               value={cityId}
               onChange={(e) => setCityId(Number(e.target.value))}
               required
+              disabled={isEditing}
             >
               {cities.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -351,9 +466,19 @@ export default function OwnerPage() {
                 </option>
               ))}
             </select>
+            {isEditing && (
+              <span className="mt-1 block text-xs text-[var(--muted-foreground)]">
+                City cannot change after publish.
+              </span>
+            )}
           </label>
 
-          <FieldInline label="Hostel name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} required />
+          <FieldInline
+            label="Hostel name"
+            value={form.name}
+            onChange={(v) => setForm({ ...form, name: v })}
+            required
+          />
           <label className="text-sm">
             Area
             <select
@@ -383,12 +508,19 @@ export default function OwnerPage() {
             onChange={(v) => setForm({ ...form, description: v })}
             className="sm:col-span-2"
           />
-          <FieldInline label="Phone" value={form.phone} onChange={(v) => setForm({ ...form, phone: v })} required />
+          <FieldInline
+            label="Phone"
+            type="tel"
+            value={form.phone}
+            onChange={(v) => setForm({ ...form, phone: v })}
+            required
+          />
           <FieldInline
             label="WhatsApp"
+            type="tel"
             value={form.whatsapp}
             onChange={(v) => setForm({ ...form, whatsapp: v })}
-            placeholder="Defaults to phone"
+            placeholder="Defaults to phone."
           />
           <FieldInline
             label="Price per bed (PKR)"
@@ -423,6 +555,25 @@ export default function OwnerPage() {
             onChange={(v) => setForm({ ...form, availableBeds: v })}
             required
           />
+
+          <div className="sm:col-span-2">
+            <p className="text-sm font-medium tracking-[-0.02em]">Map pin</p>
+            <p className="mt-1 text-xs text-[var(--muted-foreground)]">Tap the map or drag the marker.</p>
+            <div className="mt-2">
+              <MapPinPicker
+                latitude={pinLat}
+                longitude={pinLng}
+                onChange={(lat, lng) =>
+                  setForm((f) => ({
+                    ...f,
+                    latitude: String(Number(lat.toFixed(6))),
+                    longitude: String(Number(lng.toFixed(6))),
+                  }))
+                }
+              />
+            </div>
+          </div>
+
           <FieldInline
             label="Latitude"
             type="number"
@@ -441,7 +592,7 @@ export default function OwnerPage() {
           />
 
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-semibold">Amenities</legend>
+            <legend className="text-sm font-medium tracking-[-0.02em]">Amenities</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {amenities.map((a) => {
                 const on = amenityIds.includes(a.id);
@@ -449,10 +600,11 @@ export default function OwnerPage() {
                   <button
                     key={a.id}
                     type="button"
+                    aria-pressed={on}
                     onClick={() =>
                       setAmenityIds((ids) => (on ? ids.filter((id) => id !== a.id) : [...ids, a.id]))
                     }
-                    className={`rounded-md px-3 py-1 text-sm ${on ? "bg-[var(--color-accent)] text-white" : "bg-[var(--color-pale-green)]"}`}
+                    className={`hh-chip ${on ? "hh-chip-active" : ""}`}
                   >
                     {a.name}
                   </button>
@@ -462,7 +614,7 @@ export default function OwnerPage() {
           </fieldset>
 
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-semibold">Nearby universities</legend>
+            <legend className="text-sm font-medium tracking-[-0.02em]">Nearby universities</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {universities.map((u) => {
                 const on = universityIds.includes(u.id);
@@ -470,10 +622,13 @@ export default function OwnerPage() {
                   <button
                     key={u.id}
                     type="button"
+                    aria-pressed={on}
                     onClick={() =>
-                      setUniversityIds((ids) => (on ? ids.filter((id) => id !== u.id) : [...ids, u.id]))
+                      setUniversityIds((ids) =>
+                        on ? ids.filter((id) => id !== u.id) : [...ids, u.id],
+                      )
                     }
-                    className={`rounded-md px-3 py-1 text-sm ${on ? "bg-[var(--color-accent)] text-white" : "bg-[var(--color-pale-green)]"}`}
+                    className={`hh-chip ${on ? "hh-chip-active" : ""}`}
                   >
                     {u.name}
                   </button>
@@ -492,15 +647,33 @@ export default function OwnerPage() {
             />
           </label>
 
-          {createError && <p className="text-sm text-red-700 sm:col-span-2">{createError}</p>}
-          {createOk && <p className="text-sm text-[var(--color-ink)] sm:col-span-2">{createOk}</p>}
+          {createError && (
+            <p className="hh-error sm:col-span-2" role="alert">
+              {createError}
+            </p>
+          )}
+          {createOk && (
+            <p
+              className="text-sm text-[var(--color-pale-green-ink)] sm:col-span-2"
+              role="status"
+              aria-live="polite"
+            >
+              {createOk}
+            </p>
+          )}
 
           <button
             type="submit"
-            disabled={creating}
-            className="hh-btn hh-btn-primary disabled:opacity-60 sm:col-span-2"
+            disabled={creating || editLoading}
+            className={cn(buttonVariants(), "sm:col-span-2")}
           >
-            {creating ? "Publishing…" : "Publish listing"}
+            {creating
+              ? isEditing
+                ? "Saving."
+                : "Publishing."
+              : isEditing
+                ? "Save Changes"
+                : "Publish Listing"}
           </button>
         </form>
       </section>
@@ -567,7 +740,7 @@ function FieldInline({
         required={required}
         placeholder={placeholder}
         step={step}
-        className="hh-field"
+        className={`hh-field${type === "number" ? " hh-nums" : ""}`}
       />
     </label>
   );

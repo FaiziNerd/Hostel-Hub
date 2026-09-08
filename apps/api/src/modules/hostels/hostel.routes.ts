@@ -190,6 +190,24 @@ hostelsOwnerRouter.get("/", async (req, res, next) => {
   }
 });
 
+hostelsOwnerRouter.get(
+  "/:id",
+  validate({ params: z.object({ id: z.coerce.number().int().positive() }) }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      const data = await hostelService.getOwnerHostel(
+        auth.ownerId,
+        res.locals.params.id,
+        auth.role === "admin",
+      );
+      return ok(res, data);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
 hostelsOwnerRouter.post(
   "/",
   validate({ body: CreateHostelSchema }),

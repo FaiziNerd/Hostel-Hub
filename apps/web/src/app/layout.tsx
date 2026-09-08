@@ -1,19 +1,27 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, Newsreader } from "next/font/google";
+import { JetBrains_Mono, Manrope, Syne } from "next/font/google";
 import "./globals.css";
 import { SentryInit } from "@/components/sentry-init";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 
-const display = Newsreader({
+const display = Syne({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
 });
 
-const body = DM_Sans({
+const body = Manrope({
   subsets: ["latin"],
   variable: "--font-body",
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
   display: "swap",
 });
 
@@ -27,17 +35,23 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f7f6f3",
+  themeColor: "#eef1f5",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body className={`${display.variable} ${body.variable} antialiased`}>
+    <html lang="en" className={cn(display.variable, body.variable, mono.variable)}>
+      <body className="font-[family-name:var(--font-body)] antialiased">
+        <a href="#main-content" className="hh-skip">
+          Skip to content
+        </a>
         <SentryInit />
         <SiteHeader />
-        <main className="min-w-0">{children}</main>
+        <main id="main-content" className="min-w-0" tabIndex={-1}>
+          {children}
+        </main>
         <SiteFooter />
+        <Toaster position="top-center" richColors closeButton />
       </body>
     </html>
   );

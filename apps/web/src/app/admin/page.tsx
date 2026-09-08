@@ -126,10 +126,8 @@ export default function AdminPage() {
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
-        <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--color-ink)] sm:text-4xl">
-          Admin
-        </h1>
-        <p className="mt-3 text-[var(--color-muted)]">Verify listings and handle student reports.</p>
+        <h1 className="hh-page-title">Admin</h1>
+        <p className="hh-page-lede">Verify listings and handle student reports.</p>
         {nonAdminSignedIn && sessionOwner && (
           <p className="mt-3 text-sm text-red-700">
             Signed in as {sessionOwner.email}, but this account is not an admin. Sign in with an
@@ -173,10 +171,8 @@ export default function AdminPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl text-[var(--color-ink)] sm:text-4xl">
-            Admin queue
-          </h1>
-          <p className="mt-1 text-[var(--color-muted)]">{isAdmin.email}</p>
+          <h1 className="hh-page-title">Admin queue</h1>
+          <p className="mt-1 tracking-[0.006em] text-[var(--muted-foreground)]">{isAdmin.email}</p>
         </div>
         <div className="flex gap-3 text-sm">
           <Link href="/owner" className="hh-btn hh-btn-ghost !py-2">
@@ -192,7 +188,7 @@ export default function AdminPage() {
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold">Hostels</h2>
+          <h2 className="hh-section-title text-xl">Hostels</h2>
           <div className="flex gap-2 text-sm">
             {(
               [
@@ -205,7 +201,7 @@ export default function AdminPage() {
                 key={value}
                 type="button"
                 onClick={() => setFilter(value)}
-                className={`rounded-lg px-3 py-1.5 ${filter === value ? "bg-[var(--color-accent)] text-white" : "bg-white/70"}`}
+                className={`rounded-lg px-3 py-1.5 ${filter === value ? "bg-[var(--primary)] text-white" : "bg-white/70"}`}
               >
                 {label}
               </button>
@@ -223,13 +219,13 @@ export default function AdminPage() {
               className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 py-3"
             >
               <div>
-                <Link href={`/hostels/${h.id}`} className="font-semibold hover:text-[var(--color-muted)]">
+                <Link href={`/hostels/${h.id}`} className="font-medium tracking-[-0.02em] hover:text-[var(--muted-foreground)]">
                   {h.name}
                 </Link>
-                <p className="text-sm text-[var(--color-muted)]">
+                <p className="text-sm text-[var(--muted-foreground)]">
                   {h.city.name} · {h.address}
                 </p>
-                <p className="text-sm text-[var(--color-muted)]">
+                <p className="text-sm text-[var(--muted-foreground)]">
                   Owner {h.owner.name} · {h.owner.phone} · {h.imageCount} photos · {h.reportCount}{" "}
                   reports
                 </p>
@@ -245,7 +241,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={busyId === h.id}
                   onClick={() => void toggleVerify(h)}
-                  className="rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+                  className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                 >
                   {h.isVerified ? "Unverify" : "Verify"}
                 </button>
@@ -256,7 +252,7 @@ export default function AdminPage() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold">Open reports</h2>
+        <h2 className="hh-section-title text-xl">Open reports</h2>
         <div className="mt-3 space-y-2">
           {reports.length === 0 && (
             <p className="hh-empty">No open reports.</p>
@@ -265,13 +261,13 @@ export default function AdminPage() {
             <div key={r.id} className="border-b border-black/10 py-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-semibold">
-                    <Link href={`/hostels/${r.hostel.id}`} className="hover:text-[var(--color-muted)]">
+                  <p className="font-medium tracking-[-0.02em]">
+                    <Link href={`/hostels/${r.hostel.id}`} className="hover:text-[var(--muted-foreground)]">
                       {r.hostel.name}
                     </Link>{" "}
                     · {r.reason}
                   </p>
-                  {r.note && <p className="mt-1 text-sm text-[var(--color-muted)]">{r.note}</p>}
+                  {r.note && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{r.note}</p>}
                   <p className="mt-1 text-xs text-black/50">
                     {new Date(r.createdAt).toLocaleString()} · listing{" "}
                     {r.hostel.isActive ? "active" : "hidden"}
@@ -290,7 +286,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved")}
-                    className="rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+                    className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Resolve
                   </button>
@@ -298,7 +294,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved", true)}
-                    className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
+                    className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Unpublish
                   </button>

@@ -8,7 +8,7 @@ import { api, type City, type HostelCard } from "@/lib/api";
 const HostelMap = dynamic(() => import("@/components/hostel-map").then((m) => m.HostelMap), {
   ssr: false,
   loading: () => (
-    <div className="h-[min(42vh,320px)] animate-pulse rounded-[8px] border border-[var(--color-border)] bg-white sm:h-[380px] lg:h-[420px]" />
+    <div className="h-[min(42vh,320px)] animate-pulse rounded-[8px] border border-[var(--border)] bg-white sm:h-[380px] lg:h-[420px]" />
   ),
 });
 
@@ -23,9 +23,13 @@ export default function DiscoverPage() {
   const [geoPending, setGeoPending] = useState(true);
   const [, startTransition] = useTransition();
 
+  const primarySlug = citySlug.split(",")[0]?.trim() || "islamabad";
+  const isTwinSearch = citySlug.includes(",");
+  const hasIslamabad = cities.some((c) => c.slug === "islamabad");
+
   const selectedCity = useMemo(
-    () => cities.find((c) => c.slug === citySlug) ?? null,
-    [cities, citySlug],
+    () => cities.find((c) => c.slug === primarySlug) ?? null,
+    [cities, primarySlug],
   );
 
   useEffect(() => {
@@ -92,7 +96,7 @@ export default function DiscoverPage() {
             radius: "8",
             sort: "distance",
           });
-          if (selectedCity) params.set("cityId", String(selectedCity.id));
+          if (selectedCity && !isTwinSearch) params.set("cityId", String(selectedCity.id));
           if (gender) params.set("gender", gender);
           data = await api.nearby(params);
         } else if (citySlug) {
@@ -116,7 +120,7 @@ export default function DiscoverPage() {
     return () => {
       cancelled = true;
     };
-  }, [coords, citySlug, gender, selectedCity, geoPending]);
+  }, [coords, citySlug, gender, selectedCity, geoPending, isTwinSearch]);
 
   const mapCenter = coords ?? selectedCity?.center ?? { lat: 33.6844, lng: 73.0479 };
 
@@ -124,19 +128,21 @@ export default function DiscoverPage() {
     <div className="hh-page max-w-5xl">
       <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.02em] text-[var(--color-ink)] sm:text-4xl">
-            Discover
-          </h1>
-          <p className="mt-2 max-w-xl text-sm text-[var(--color-muted)] sm:text-base">
+          <h1 className="hh-page-title">Discover</h1>
+          <p className="hh-page-lede">
             {geoPending
               ? "Checking your location…"
               : coords
-                ? "Showing hostels near you (8 km cap)."
-                : "Browsing by city. Allow location for nearby results."}
+                ? isTwinSearch
+                  ? "Showing hostels near you across Islamabad & Rawalpindi (8 km)."
+                  : "Showing hostels near you (8 km cap)."
+                : isTwinSearch
+                  ? "Browsing Islamabad & Rawalpindi together."
+                  : "Browsing by city. Allow location for nearby results."}
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
-          <label className="flex min-w-0 flex-col text-sm font-semibold text-[var(--color-ink)]">
+          <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
             City
             <select className="hh-field" value={citySlug} onChange={(e) => setCitySlug(e.target.value)}>
               {cities.map((c) => (
@@ -144,9 +150,12 @@ export default function DiscoverPage() {
                   {c.name}
                 </option>
               ))}
+              {hasIslamabad && (
+                <option value="islamabad,rawalpindi">Islamabad &amp; Rawalpindi</option>
+              )}
             </select>
           </label>
-          <label className="flex min-w-0 flex-col text-sm font-semibold text-[var(--color-ink)]">
+          <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
             Gender
             <select className="hh-field" value={gender} onChange={(e) => setGender(e.target.value)}>
               <option value="">Any</option>
@@ -169,22 +178,22 @@ export default function DiscoverPage() {
           <HostelMap hostels={hostels} center={mapCenter} />
         </div>
         <div className="order-1 lg:order-2">
-          {loading && <p className="text-sm text-[var(--color-muted)]">Loading hostels…</p>}
+          {loading && <p className="text-sm text-[var(--muted-foreground)]">Loading hostels…</p>}
           {!loading && hostels.length === 0 && (
             <div className="hh-empty">
               No hostels match this city and gender. Try Gender → Any, or check back when more
               cities go live.
             </div>
           )}
-          <div className="border-t border-[var(--color-border)]">
+          <div className="border-t border-[var(--border)]">
             {hostels.map((h) => (
               <Link key={h.id} href={`/hostels/${h.id}`} className="hh-row">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h2 className="truncate text-base font-semibold text-[var(--color-ink)] sm:text-lg">
+                    <h2 className="truncate text-base font-medium tracking-[-0.02em] text-[var(--color-ink)] sm:text-lg">
                       {h.name}
                     </h2>
-                    <p className="mt-0.5 line-clamp-2 text-sm text-[var(--color-muted)]">{h.address}</p>
+                    <p className="mt-0.5 line-clamp-2 text-sm text-[var(--muted-foreground)]">{h.address}</p>
                   </div>
                   <span className={`hh-tag shrink-0 ${h.isVerified ? "" : "hh-tag-warn"}`}>
                     {h.isVerified ? "Verified" : "Unverified"}

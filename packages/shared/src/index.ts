@@ -52,6 +52,7 @@ export type NearbyQuery = z.infer<typeof NearbyQuerySchema>;
 
 export const HostelSearchQuerySchema = z.object({
   cityId: z.coerce.number().int().positive().optional(),
+  /** Single slug, or comma-separated twin group (e.g. `islamabad,rawalpindi`). */
   citySlug: z.string().min(1).optional(),
   universityId: z.coerce.number().int().positive().optional(),
   areaId: z.coerce.number().int().positive().optional(),

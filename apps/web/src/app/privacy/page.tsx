@@ -3,13 +3,11 @@ import Link from "next/link";
 export default function PrivacyPage() {
   return (
     <article className="hh-page max-w-3xl">
-      <h1 className="font-[family-name:var(--font-display)] text-4xl tracking-[-0.02em] text-[var(--color-ink)]">
-        Privacy
-      </h1>
-      <p className="mt-4 max-w-[65ch] text-[var(--color-muted)]">
+      <h1 className="hh-page-title">Privacy</h1>
+      <p className="hh-page-lede">
         Hostel Hub is for students discovering hostels without creating an account.
       </p>
-      <ul className="mt-8 max-w-[65ch] list-disc space-y-3 pl-5 text-[var(--color-muted)]">
+      <ul className="mt-8 max-w-[65ch] list-disc space-y-3 pl-5 text-[var(--muted-foreground)]">
         <li>
           <strong className="text-[var(--color-ink)]">Location:</strong> GPS stays in your browser
           for nearby search. We do not store a personal GPS profile.
@@ -28,7 +26,7 @@ export default function PrivacyPage() {
           spam. Email is not shown publicly.
         </li>
       </ul>
-      <p className="mt-10 text-sm text-[var(--color-muted)]">Last updated: September 2026</p>
+      <p className="mt-10 text-sm text-[var(--muted-foreground)]">Last updated: September 2026</p>
       <Link href="/discover" className="hh-btn hh-btn-primary mt-6">
         Back to Discover
       </Link>

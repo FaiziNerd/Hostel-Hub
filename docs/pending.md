@@ -3,7 +3,7 @@
 Last updated: 2026-09-08  
 Sources: `plan-engineering-mvp.md`, `plan-gtm-ops.md`, `deploy.md`, `outreach-islamabad.md`, `ROADMAP.md`, `ux.md`
 
-**Done so far (summary):** Eng Phases 0–4 code/config, GTM docs (trust/privacy/UX/outreach/roadmap), seed demo ISB hostels, local stack.
+**Done so far (summary):** Eng Phases 0–4 code/config, GTM docs (trust/privacy/UX/outreach/roadmap), seed demo ISB hostels, local stack, Phase 5 city SEO pages + twin-city search + owner edit/map pin.
 
 ---
 
@@ -11,8 +11,10 @@ Sources: `plan-engineering-mvp.md`, `plan-gtm-ops.md`, `deploy.md`, `outreach-is
 
 | Item | Plan | Status |
 |------|------|--------|
-| **Phase 5 — Pakistan rollout** | Engineering | **Pending** |
-| City SEO pages (`/cities/[slug]`) + sitemap/content | Eng Phase 5 / GTM Track E | Pending |
+| **Phase 5 — Pakistan rollout** | Engineering | **In progress** |
+| City SEO pages (`/cities/[slug]`) + sitemap/content | Eng Phase 5 / GTM Track E | **Done** (`/cities`, `/cities/[slug]`, `sitemap.ts`, `robots.ts`) |
+| Twin-city search (ISB + Rawalpindi) | Eng Phase 5 / ROADMAP | **Done** (Discover option + comma `citySlug`) |
+| Owner listing edit + map pin picker | Product polish | **Done** |
 | Redis + city-scoped cache keys | Eng Phase 5 (S1 infra) | Pending |
 | Activate Lahore → Karachi → next cities | Eng Phase 5 + `ROADMAP.md` | Pending |
 | Optional city moderator role | Eng Phase 5 / GTM Track E | Pending (trigger: >1 live city) |
@@ -23,7 +25,7 @@ Per-city ops checklist (still not executed for LHR/KHI/…):
 2. Outreach to min listing floor (≥10 verified preferred)  
 3. Flip `launch_status`: planned → beta → live  
 4. City SEO page when activating  
-5. Twin-city UX where needed (ISB + Rawalpindi first)
+5. Twin-city UX where needed (ISB + Rawalpindi first) — **UI/API ready**
 
 ---
 
@@ -36,6 +38,7 @@ From `docs/deploy.md` beta gate:
 - [ ] R2/S3 uploads working from `/owner` in prod
 - [ ] Sentry DSN set + test event (optional but recommended)
 - [ ] `CORS_ORIGIN` / `NEXT_PUBLIC_API_URL` pointed at real hosts
+- [ ] `NEXT_PUBLIC_SITE_URL` for sitemap/robots absolute URLs
 - [ ] Monthly infra cost sheet (after first invoices)
 
 ---
@@ -64,11 +67,6 @@ From `docs/ux.md` / GTM Track D Step 2:
 - [ ] WCAG 2.1 AA pass on primary flows
 - [ ] Optional PWA / Add to Home Screen (deferred on purpose)
 
-Product polish often still wanted:
-
-- [ ] Owner listing **edit** + map pin picker (called out after Phase 3)
-- [ ] Inquiry metrics dashboard polish (Phase 3 mentioned metrics)
-
 ---
 
 ## 5. Explicitly deferred (post-MVP — do not block launch)
@@ -90,7 +88,7 @@ Product polish often still wanted:
 1. **Ship prod** — follow `docs/deploy.md` (Vercel + API + PostGIS + R2 + secrets)  
 2. **Real ISB supply** — run outreach; hit ≥10 verified real listings  
 3. **UX polish** if time before loud launch  
-4. **Phase 5** — city pages, Redis, Lahore/Karachi activation per `ROADMAP.md`
+4. **Phase 5 remainder** — Redis, Lahore/Karachi activation per `ROADMAP.md`
 
 ---
 
@@ -99,6 +97,6 @@ Product polish often still wanted:
 | Plan | Todo | Status |
 |------|------|--------|
 | Engineering | Phases 0–4 | Completed |
-| Engineering | Phase 5 Pakistan rollout | **Pending** |
+| Engineering | Phase 5 Pakistan rollout | **In progress** (city SEO + twin search shipped; Redis + city activation open) |
 | GTM | Outreach / trust / privacy / UX docs / city playbook | Completed (docs); real outreach still open above |
 | Deploy | Live HTTPS beta gate | **Pending** (checklist §2) |

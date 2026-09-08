@@ -11,17 +11,29 @@ locationsRouter.get(
   validate({
     query: z.object({
       launchStatus: LaunchStatusSchema.optional(),
+      /** Include planned cities (SEO index / rollout pages). Default stays live+beta only. */
+      includePlanned: z
+        .enum(["true", "false", "1", "0"])
+        .optional()
+        .transform((v) => v === "true" || v === "1"),
     }),
   }),
   async (req, res, next) => {
     try {
-      const launchStatus = res.locals.query.launchStatus;
+      const { launchStatus, includePlanned } = res.locals.query as {
+        launchStatus?: "planned" | "beta" | "live";
+        includePlanned?: boolean;
+      };
       const cities = await prisma.city.findMany({
         where: {
           isActive: true,
-          ...(launchStatus ? { launchStatus } : { launchStatus: { in: ["live", "beta"] } }),
+          ...(launchStatus
+            ? { launchStatus }
+            : includePlanned
+              ? {}
+              : { launchStatus: { in: ["live", "beta"] } }),
         },
-        orderBy: { name: "asc" },
+        orderBy: [{ launchStatus: "asc" }, { name: "asc" }],
         include: { province: true },
       });
       return ok(
@@ -48,7 +60,16 @@ locationsRouter.get(
     try {
       const city = await prisma.city.findUnique({
         where: { slug: res.locals.params.slug },
-        include: { province: true },
+        include: {
+          province: true,
+          _count: {
+            select: {
+              universities: true,
+              areas: true,
+              hostels: { where: { isActive: true } },
+            },
+          },
+        },
       });
       if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
       return ok(res, {
@@ -58,6 +79,11 @@ locationsRouter.get(
         launchStatus: city.launchStatus,
         center: { lat: city.centerLat, lng: city.centerLng },
         province: city.province.name,
+        counts: {
+          universities: city._count.universities,
+          areas: city._count.areas,
+          hostels: city._count.hostels,
+        },
       });
     } catch (error) {
       next(error);

@@ -72,31 +72,34 @@ export default function HostelDetailPage() {
     );
   }
   if (!hostel) {
-    return <p className="hh-page max-w-3xl text-[var(--color-muted)]">Loading hostel…</p>;
+    return <p className="hh-page max-w-3xl text-[var(--muted-foreground)]">Loading hostel…</p>;
   }
 
   const whatsapp = hostel.whatsapp ?? hostel.phone;
 
+  const photo = mediaUrl(hostel.images[0]?.url ?? hostel.image);
+
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 pb-28 sm:py-10 sm:pb-12">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={
-          mediaUrl(hostel.images[0]?.url ?? hostel.image) ??
-          "https://picsum.photos/seed/hostel-detail/1200/700"
-        }
-        alt={hostel.name}
-        className="h-52 w-full border border-[var(--color-border)] object-cover sm:h-72"
-        loading="eager"
-        decoding="async"
-      />
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={photo}
+          alt={hostel.name}
+          className="hh-img h-52 w-full object-cover sm:h-72"
+          loading="eager"
+          decoding="async"
+        />
+      ) : (
+        <div className="hh-photo-fallback h-52 w-full sm:h-72" aria-hidden>
+          No photo yet
+        </div>
+      )}
 
       <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-[family-name:var(--font-display)] text-3xl tracking-[-0.02em] text-[var(--color-ink)] sm:text-4xl">
-            {hostel.name}
-          </h1>
-          <p className="mt-2 text-sm text-[var(--color-muted)] sm:text-base">
+          <h1 className="hh-page-title">{hostel.name}</h1>
+          <p className="mt-2 text-sm tracking-[0.006em] text-[var(--muted-foreground)] sm:text-base">
             {hostel.address}, {hostel.city.name}
           </p>
         </div>
@@ -106,30 +109,30 @@ export default function HostelDetailPage() {
       </div>
 
       {hostel.description && (
-        <p className="mt-5 max-w-[65ch] text-base leading-relaxed text-[var(--color-muted)]">
+        <p className="mt-5 max-w-[65ch] text-base leading-relaxed text-[var(--muted-foreground)]">
           {hostel.description}
         </p>
       )}
 
-      <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-[var(--color-border)] py-5 text-sm sm:text-base">
+      <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-[var(--border)] py-5 text-sm sm:text-base">
         <div>
-          <dt className="text-[var(--color-muted)]">Price / bed</dt>
-          <dd className="mt-1 font-semibold">Rs {hostel.pricing.perBed.toLocaleString()}</dd>
+          <dt className="text-[var(--muted-foreground)]">Price / bed</dt>
+          <dd className="mt-1 font-medium tracking-[-0.02em]">Rs {hostel.pricing.perBed.toLocaleString()}</dd>
         </div>
         <div>
-          <dt className="text-[var(--color-muted)]">Beds free</dt>
-          <dd className="mt-1 font-semibold">
+          <dt className="text-[var(--muted-foreground)]">Beds free</dt>
+          <dd className="mt-1 font-medium tracking-[-0.02em]">
             {hostel.capacity.available} of {hostel.capacity.total}
           </dd>
         </div>
         <div>
-          <dt className="text-[var(--color-muted)]">Gender</dt>
-          <dd className="mt-1 font-semibold capitalize">{hostel.genderPolicy}</dd>
+          <dt className="text-[var(--muted-foreground)]">Gender</dt>
+          <dd className="mt-1 font-medium tracking-[-0.02em] capitalize">{hostel.genderPolicy}</dd>
         </div>
       </dl>
 
       {hostel.amenities.length > 0 && (
-        <p className="mt-5 text-sm text-[var(--color-muted)]">
+        <p className="mt-5 text-sm text-[var(--muted-foreground)]">
           Amenities: {hostel.amenities.map((a) => a.name).join(", ")}
         </p>
       )}
@@ -155,14 +158,14 @@ export default function HostelDetailPage() {
       <button
         type="button"
         onClick={() => setReportOpen((v) => !v)}
-        className="mt-6 text-sm font-semibold underline underline-offset-2 sm:hidden"
+        className="mt-6 text-sm font-medium tracking-[-0.02em] underline underline-offset-2 sm:hidden"
       >
         Report listing
       </button>
 
       {reportOpen && (
         <div className="hh-panel mt-4">
-          <label className="text-sm font-semibold">
+          <label className="text-sm font-medium tracking-[-0.02em]">
             Reason
             <select className="hh-field" value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
               <option value="fake">Fake listing</option>
@@ -181,25 +184,25 @@ export default function HostelDetailPage() {
       {toast && <p className="mt-4 text-sm text-[var(--color-pale-green-ink)]">{toast}</p>}
 
       <section className="mt-12">
-        <h2 className="font-[family-name:var(--font-display)] text-xl tracking-[-0.02em] text-[var(--color-ink)]">
+        <h2 className="hh-section-title text-xl">
           Reviews
         </h2>
-        <div className="mt-3 border-t border-[var(--color-border)]">
+        <div className="mt-3 border-t border-[var(--border)]">
           {hostel.reviews.length === 0 && (
             <p className="hh-empty mt-4">No reviews yet.</p>
           )}
           {hostel.reviews.map((r, idx) => (
-            <div key={idx} className="border-b border-[var(--color-border)] py-4">
-              <p className="text-sm font-semibold">
+            <div key={idx} className="border-b border-[var(--border)] py-4">
+              <p className="text-sm font-medium tracking-[-0.02em]">
                 {r.rating}/5 - {r.author}
               </p>
-              {r.comment && <p className="mt-1 text-sm text-[var(--color-muted)]">{r.comment}</p>}
+              {r.comment && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{r.comment}</p>}
             </div>
           ))}
         </div>
       </section>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--color-border)] bg-[color-mix(in_srgb,var(--color-canvas)_94%,white)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--color-canvas)_94%,white)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:hidden">
         <div className="mx-auto grid max-w-3xl grid-cols-2 gap-2">
           <a href={`tel:${hostel.phone}`} onClick={() => void track("call")} className="hh-btn hh-btn-primary">
             Call

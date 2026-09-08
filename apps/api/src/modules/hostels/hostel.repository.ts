@@ -90,16 +90,26 @@ export async function findNearby(query: NearbyQuery): Promise<{ rows: NearbyRow[
 }
 
 export async function searchHostels(query: HostelSearchQuery) {
-  let cityId = query.cityId;
-  if (!cityId && query.citySlug) {
-    const city = await prisma.city.findUnique({ where: { slug: query.citySlug } });
-    if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
-    cityId = city.id;
+  let cityIds: number[] | undefined;
+  if (query.cityId) {
+    cityIds = [query.cityId];
+  } else if (query.citySlug) {
+    const slugs = query.citySlug
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+    const cities = await prisma.city.findMany({ where: { slug: { in: slugs } } });
+    if (!cities.length) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
+    cityIds = cities.map((c) => c.id);
   }
 
   const where: Prisma.HostelWhereInput = {
     isActive: true,
-    ...(cityId ? { cityId } : {}),
+    ...(cityIds?.length === 1
+      ? { cityId: cityIds[0] }
+      : cityIds?.length
+        ? { cityId: { in: cityIds } }
+        : {}),
     ...(query.areaId ? { areaId: query.areaId } : {}),
     ...(query.gender ? { genderPolicy: query.gender } : {}),
     ...(query.priceMin != null || query.priceMax != null

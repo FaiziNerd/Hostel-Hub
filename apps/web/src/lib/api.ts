@@ -113,6 +113,28 @@ export type OwnerHostel = {
   views: number;
 };
 
+export type OwnerHostelDetail = {
+  id: number;
+  name: string;
+  description: string | null;
+  address: string;
+  phone: string;
+  whatsapp: string | null;
+  pricePerBed: number;
+  totalBeds: number;
+  availableBeds: number;
+  genderPolicy: string;
+  checkInTime: string;
+  checkOutTime: string;
+  isVerified: boolean;
+  isActive: boolean;
+  coordinates: { lat: number; lng: number };
+  city: { id: number; name: string; slug: string };
+  areaId: number | null;
+  amenityIds: number[];
+  universityIds: number[];
+};
+
 export type AdminHostel = {
   id: number;
   name: string;
@@ -139,7 +161,12 @@ export type AdminReport = {
 };
 
 export const api = {
-  cities: () => request<City[]>("/locations/cities"),
+  cities: (opts?: { includePlanned?: boolean }) => {
+    const params = new URLSearchParams();
+    if (opts?.includePlanned) params.set("includePlanned", "true");
+    const qs = params.toString();
+    return request<City[]>(`/locations/cities${qs ? `?${qs}` : ""}`);
+  },
   universities: (citySlug: string) =>
     request<Array<{ id: number; name: string; slug: string }>>(
       `/locations/cities/${citySlug}/universities`,
@@ -178,9 +205,18 @@ export const api = {
 
   ownerHostels: () => request<OwnerHostel[]>("/owner/hostels", { auth: true }),
 
+  ownerHostel: (id: number) => request<OwnerHostelDetail>(`/owner/hostels/${id}`, { auth: true }),
+
   createHostel: (body: Record<string, unknown>) =>
     request<{ id: number; name: string }>("/owner/hostels", {
       method: "POST",
+      body: JSON.stringify(body),
+      auth: true,
+    }),
+
+  updateHostel: (id: number, body: Record<string, unknown>) =>
+    request<{ id: number; name: string }>(`/owner/hostels/${id}`, {
+      method: "PATCH",
       body: JSON.stringify(body),
       auth: true,
     }),

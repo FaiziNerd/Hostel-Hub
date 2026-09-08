@@ -180,6 +180,44 @@ export async function updateHostel(ownerId: number, hostelId: number, input: Upd
   return { id: updated.id, name: updated.name };
 }
 
+export async function getOwnerHostel(ownerId: number, hostelId: number, isAdmin = false) {
+  const hostel = await prisma.hostel.findUnique({
+    where: { id: hostelId },
+    include: {
+      city: true,
+      area: true,
+      amenities: true,
+      universities: true,
+    },
+  });
+  if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
+  if (!isAdmin && hostel.ownerId !== ownerId) {
+    throw new AppError(403, "FORBIDDEN", "Not your hostel");
+  }
+
+  return {
+    id: hostel.id,
+    name: hostel.name,
+    description: hostel.description,
+    address: hostel.address,
+    phone: hostel.phone,
+    whatsapp: hostel.whatsapp,
+    pricePerBed: Number(hostel.pricePerBed),
+    totalBeds: hostel.totalBeds,
+    availableBeds: hostel.availableBeds,
+    genderPolicy: hostel.genderPolicy,
+    checkInTime: hostel.checkInTime,
+    checkOutTime: hostel.checkOutTime,
+    isVerified: hostel.isVerified,
+    isActive: hostel.isActive,
+    coordinates: { lat: hostel.latitude, lng: hostel.longitude },
+    city: { id: hostel.city.id, name: hostel.city.name, slug: hostel.city.slug },
+    areaId: hostel.areaId,
+    amenityIds: hostel.amenities.map((a) => a.amenityId),
+    universityIds: hostel.universities.map((u) => u.universityId),
+  };
+}
+
 export async function listOwnerHostels(ownerId: number) {
   const hostels = await prisma.hostel.findMany({
     where: { ownerId },

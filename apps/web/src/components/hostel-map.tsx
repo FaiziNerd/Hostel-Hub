@@ -44,7 +44,7 @@ export function HostelMap({
   center: { lat: number; lng: number };
 }) {
   return (
-    <div className="h-[min(42vh,320px)] overflow-hidden rounded-[8px] border border-[var(--color-border)] bg-white sm:h-[380px] lg:h-[420px]">
+    <div className="h-[min(42vh,320px)] overflow-hidden rounded-[8px] border border-[var(--border)] bg-white sm:h-[380px] lg:h-[420px]">
       <MapContainer
         center={[center.lat, center.lng]}
         zoom={12}
