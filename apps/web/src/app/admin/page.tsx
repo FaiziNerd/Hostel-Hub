@@ -2,14 +2,22 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import Link from "next/link";
-import { api, type AdminHostel, type AdminReport } from "@/lib/api";
+import {
+  api,
+  type AdminHostel,
+  type AdminModerator,
+  type AdminReport,
+  type City,
+} from "@/lib/api";
 import { clearAuthSession, useAuthOwner } from "@/lib/auth";
 
 export default function AdminPage() {
   const sessionOwner = useAuthOwner();
-  const adminId = sessionOwner?.role === "admin" ? sessionOwner.id : null;
-  const isAdmin = sessionOwner?.role === "admin" ? sessionOwner : null;
-  const nonAdminSignedIn = Boolean(sessionOwner && sessionOwner.role !== "admin");
+  const staff = sessionOwner && (sessionOwner.role === "admin" || sessionOwner.role === "moderator")
+    ? sessionOwner
+    : null;
+  const isAdmin = sessionOwner?.role === "admin";
+  const nonStaffSignedIn = Boolean(sessionOwner && !staff);
 
   const [authError, setAuthError] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState(false);
@@ -20,8 +28,15 @@ export default function AdminPage() {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
 
+  const [moderators, setModerators] = useState<AdminModerator[]>([]);
+  const [modCities, setModCities] = useState<City[]>([]);
+  const [assignEmail, setAssignEmail] = useState("");
+  const [assignCityIds, setAssignCityIds] = useState<number[]>([]);
+  const [modError, setModError] = useState<string | null>(null);
+  const [modBusy, setModBusy] = useState(false);
+
   useEffect(() => {
-    if (adminId == null) return;
+    if (!staff) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -38,7 +53,7 @@ export default function AdminPage() {
         setError(null);
       } catch (e) {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : "Failed to load admin data");
+        setError(e instanceof Error ? e.message : "Failed to load moderation data");
         if (String((e as Error).message).toLowerCase().includes("admin")) {
           clearAuthSession();
         }
@@ -47,7 +62,44 @@ export default function AdminPage() {
     return () => {
       cancelled = true;
     };
-  }, [adminId, filter]);
+  }, [staff, filter]);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [mods, cities] = await Promise.all([
+          api.adminModerators(),
+          api.cities({ includePlanned: true }),
+        ]);
+        if (cancelled) return;
+        setModerators(mods);
+        setModCities(cities);
+        setModError(null);
+      } catch (e) {
+        if (cancelled) return;
+        setModError(e instanceof Error ? e.message : "Failed to load moderators");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin]);
+
+  async function reloadModerators() {
+    try {
+      const mods = await api.adminModerators();
+      setModerators(mods);
+      setModError(null);
+    } catch (e) {
+      setModError(e instanceof Error ? e.message : "Failed to reload moderators");
+    }
+  }
+
+  function toggleCity(id: number) {
+    setAssignCityIds((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]));
+  }
 
   async function onLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,9 +111,9 @@ export default function AdminPage() {
         email: String(data.get("email") ?? ""),
         password: String(data.get("password") ?? ""),
       });
-      if (session.owner.role !== "admin") {
+      if (session.owner.role !== "admin" && session.owner.role !== "moderator") {
         clearAuthSession();
-        setAuthError("Not an admin account.");
+        setAuthError("Not an admin or moderator account.");
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : "Login failed");
@@ -70,10 +122,42 @@ export default function AdminPage() {
     }
   }
 
+  async function assignModerator(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (modBusy) return;
+    setModBusy(true);
+    setModError(null);
+    try {
+      await api.assignModerator(assignEmail.trim(), assignCityIds);
+      setAssignEmail("");
+      setAssignCityIds([]);
+      await reloadModerators();
+    } catch (err) {
+      setModError(err instanceof Error ? err.message : "Assign failed");
+    } finally {
+      setModBusy(false);
+    }
+  }
+
+  async function removeModerator(ownerId: number) {
+    if (modBusy) return;
+    setModBusy(true);
+    setModError(null);
+    try {
+      await api.removeModerator(ownerId);
+      await reloadModerators();
+    } catch (err) {
+      setModError(err instanceof Error ? err.message : "Remove failed");
+    } finally {
+      setModBusy(false);
+    }
+  }
+
   function logout() {
     clearAuthSession();
     setHostels([]);
     setReports([]);
+    setModerators([]);
   }
 
   async function toggleVerify(h: AdminHostel) {
@@ -123,15 +207,15 @@ export default function AdminPage() {
     }
   }
 
-  if (!isAdmin) {
+  if (!staff) {
     return (
       <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
         <h1 className="hh-page-title">Admin</h1>
         <p className="hh-page-lede">Verify listings and handle student reports.</p>
-        {nonAdminSignedIn && sessionOwner && (
+        {nonStaffSignedIn && sessionOwner && (
           <p className="mt-3 text-sm text-red-700">
-            Signed in as {sessionOwner.email}, but this account is not an admin. Sign in with an
-            admin account.
+            Signed in as {sessionOwner.email}, but this account is not an admin or moderator. Sign
+            in with a staff account.
           </p>
         )}
         <form onSubmit={onLogin} className="mt-6 space-y-3 hh-panel">
@@ -171,8 +255,10 @@ export default function AdminPage() {
     <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="hh-page-title">Admin queue</h1>
-          <p className="mt-1 tracking-[0.006em] text-[var(--muted-foreground)]">{isAdmin.email}</p>
+          <h1 className="hh-page-title">Moderation queue</h1>
+          <p className="mt-1 tracking-[0.006em] text-[var(--muted-foreground)]">
+            {staff.email} · {staff.role === "admin" ? "admin" : "moderator"}
+          </p>
         </div>
         <div className="flex gap-3 text-sm">
           <Link href="/owner" className="hh-btn hh-btn-ghost !py-2">
@@ -185,6 +271,7 @@ export default function AdminPage() {
       </div>
 
       {error && <p className="mt-4 hh-error">{error}</p>}
+      {modError && <p className="mt-4 hh-error">{modError}</p>}
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -304,6 +391,95 @@ export default function AdminPage() {
           ))}
         </div>
       </section>
+
+      {isAdmin && (
+        <section className="mt-10 border-t border-black/10 pt-8">
+          <h2 className="hh-section-title text-xl">City moderators</h2>
+          <p className="mt-1 text-sm text-[var(--muted-foreground)]">
+            Moderators can verify listings and handle reports only in the cities assigned here.
+          </p>
+
+          <form onSubmit={assignModerator} className="mt-4 hh-panel space-y-4">
+            <div>
+              <label className="block text-sm">
+                Account email
+                <input
+                  name="ownerEmail"
+                  type="email"
+                  required
+                  value={assignEmail}
+                  onChange={(e) => setAssignEmail(e.target.value)}
+                  placeholder="owner@hostelhub.local"
+                  className="hh-field"
+                />
+              </label>
+            </div>
+            <fieldset>
+              <legend className="text-sm">Cities</legend>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                {modCities.map((c) => {
+                  const checked = assignCityIds.includes(c.id);
+                  return (
+                    <label
+                      key={c.id}
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${checked ? "border-black/40 bg-white" : "border-black/10 bg-white/60"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCity(c.id)}
+                        className="accent-[var(--primary)]"
+                      />
+                      {c.name}
+                      <span className="ml-auto text-xs text-[var(--muted-foreground)]">
+                        {c.launchStatus}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+            <button
+              type="submit"
+              disabled={modBusy || assignCityIds.length === 0}
+              className="hh-btn hh-btn-forest disabled:opacity-60"
+            >
+              {modBusy ? "Assigning…" : "Assign moderator"}
+            </button>
+          </form>
+
+          <div className="mt-6 space-y-2">
+            {moderators.length === 0 && (
+              <p className="hh-empty">No city moderators yet.</p>
+            )}
+            {moderators.map((m) => (
+              <div
+                key={m.ownerId}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 py-3"
+              >
+                <div>
+                  <p className="font-medium tracking-[-0.02em]">
+                    {m.name} · {m.email}
+                  </p>
+                  <p className="text-sm text-[var(--muted-foreground)]">
+                    {m.cities.length === 0
+                      ? "No cities assigned"
+                      : m.cities.map((c) => c.name).join(", ")}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={modBusy}
+                  onClick={() => void removeModerator(m.ownerId)}
+                  className="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-black/10 disabled:opacity-60"
+                >
+                  Remove
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

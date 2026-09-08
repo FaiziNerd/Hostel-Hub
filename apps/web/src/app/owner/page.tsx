@@ -364,13 +364,17 @@ export default function OwnerPage() {
           <h1 className="hh-page-title">Owner dashboard</h1>
           <p className="mt-1 text-[var(--muted-foreground)] tracking-[0.006em]">
             Signed in as {activeOwner.name} ({activeOwner.email})
-            {activeOwner.role === "admin" ? " · admin" : ""}
+            {activeOwner.role === "admin"
+              ? " · admin"
+              : activeOwner.role === "moderator"
+                ? " · moderator"
+                : ""}
           </p>
         </div>
         <div className="flex gap-3 text-sm">
-          {activeOwner.role === "admin" && (
+          {(activeOwner.role === "admin" || activeOwner.role === "moderator") && (
             <Link href="/admin" className={cn(buttonVariants({ size: "sm" }))}>
-              Admin panel
+              Moderation panel
             </Link>
           )}
           <button

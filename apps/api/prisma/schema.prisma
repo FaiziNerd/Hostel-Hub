@@ -21,6 +21,7 @@ enum LaunchStatus {
 
 enum OwnerRole {
   owner
+  moderator
   admin
 }
 
@@ -60,6 +61,7 @@ model City {
   areas        Area[]
   universities University[]
   hostels      Hostel[]
+  moderators   CityModerator[]
 
   @@index([launchStatus, isActive])
   @@map("cities")
@@ -97,14 +99,27 @@ model Owner {
   name              String
   phone             String
   passwordHash      String    @map("password_hash")
-  role              OwnerRole @default(owner)
-  isVerified        Boolean   @default(false) @map("is_verified")
-  verificationToken String?   @map("verification_token")
+  role              OwnerRole         @default(owner)
+  isVerified        Boolean           @default(false) @map("is_verified")
+  verificationToken String?           @map("verification_token")
   hostels           Hostel[]
-  createdAt         DateTime  @default(now()) @map("created_at")
-  updatedAt         DateTime  @updatedAt @map("updated_at")
+  moderatorCities   CityModerator[]
+  createdAt         DateTime          @default(now()) @map("created_at")
+  updatedAt         DateTime          @updatedAt @map("updated_at")
 
   @@map("owners")
+}
+
+model CityModerator {
+  ownerId   Int      @map("owner_id")
+  cityId    Int      @map("city_id")
+  owner     Owner    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  city      City     @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@id([ownerId, cityId])
+  @@index([cityId])
+  @@map("city_moderators")
 }
 
 model Hostel {

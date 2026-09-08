@@ -51,6 +51,14 @@ export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   next();
 }
 
+export function requireModerator(req: Request, _res: Response, next: NextFunction) {
+  const auth = getAuth(req);
+  if (auth.role !== "admin" && auth.role !== "moderator") {
+    return next(new AppError(403, "FORBIDDEN", "Moderator or admin only"));
+  }
+  next();
+}
+
 function resLocalsAuth(req: Request, payload: { sub: string; role: string; email: string }) {
   (req as Request & { auth?: unknown }).auth = {
     ownerId: Number(payload.sub),

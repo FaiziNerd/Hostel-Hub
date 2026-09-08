@@ -7,7 +7,7 @@ export type AuthOwner = {
   email: string;
   name: string;
   phone: string;
-  role: "owner" | "admin";
+  role: "owner" | "moderator" | "admin";
   isVerified: boolean;
 };
 

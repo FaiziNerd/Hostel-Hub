@@ -160,6 +160,13 @@ export type AdminReport = {
   hostel: { id: number; name: string; cityId: number; isActive: boolean };
 };
 
+export type AdminModerator = {
+  ownerId: number;
+  name: string;
+  email: string;
+  cities: Array<{ id: number; name: string; slug: string }>;
+};
+
 export const api = {
   cities: (opts?: { includePlanned?: boolean }) => {
     const params = new URLSearchParams();
@@ -247,6 +254,21 @@ export const api = {
     request<{ id: number; status: string }>(`/admin/reports/${id}/resolve`, {
       method: "POST",
       body: JSON.stringify({ status, unpublish }),
+      auth: true,
+    }),
+
+  adminModerators: () => request<AdminModerator[]>("/admin/moderators", { auth: true }),
+
+  assignModerator: (ownerEmail: string, cityIds: number[]) =>
+    request<{ id: number; name: string; email: string; cityIds: number[] }>("/admin/moderators", {
+      method: "POST",
+      body: JSON.stringify({ ownerEmail, cityIds }),
+      auth: true,
+    }),
+
+  removeModerator: (ownerId: number) =>
+    request<{ id: number; role: string }>(`/admin/moderators/${ownerId}`, {
+      method: "DELETE",
       auth: true,
     }),
 };

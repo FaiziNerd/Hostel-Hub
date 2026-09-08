@@ -6,7 +6,7 @@ export type GenderPolicy = z.infer<typeof GenderPolicySchema>;
 export const LaunchStatusSchema = z.enum(["planned", "beta", "live"]);
 export type LaunchStatus = z.infer<typeof LaunchStatusSchema>;
 
-export const OwnerRoleSchema = z.enum(["owner", "admin"]);
+export const OwnerRoleSchema = z.enum(["owner", "moderator", "admin"]);
 export type OwnerRole = z.infer<typeof OwnerRoleSchema>;
 
 export const ReportReasonSchema = z.enum([
