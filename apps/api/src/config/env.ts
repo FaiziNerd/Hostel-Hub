@@ -16,6 +16,8 @@ const EnvSchema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   UPLOAD_DIR: z.string().default("uploads"),
+  CACHE_DRIVER: z.enum(["noop", "redis"]).default("noop"),
+  REDIS_URL: optionalUrl,
   /** Absolute API origin for local upload URLs (e.g. https://api.example.com). */
   PUBLIC_BASE_URL: optionalUrl,
   S3_BUCKET: z.string().optional(),

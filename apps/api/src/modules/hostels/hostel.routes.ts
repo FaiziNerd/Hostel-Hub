@@ -78,7 +78,10 @@ hostelsPublicRouter.post(
   async (req, res, next) => {
     try {
       const hostelId = res.locals.params.id;
-      const hostel = await prisma.hostel.findUnique({ where: { id: hostelId } });
+      const hostel = await prisma.hostel.findUnique({
+        where: { id: hostelId },
+        include: { city: true },
+      });
       if (!hostel || !hostel.isActive) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
 
       const review = await prisma.review.create({
@@ -104,6 +107,8 @@ hostelsPublicRouter.post(
           totalReviews: agg._count,
         },
       });
+
+      await hostelService.invalidateHostelCache(hostelId, hostel.city.slug);
 
       return ok(res, { id: review.id }, 201);
     } catch (error) {
@@ -148,7 +153,10 @@ hostelsPublicRouter.post(
   async (req, res, next) => {
     try {
       const hostelId = res.locals.params.id;
-      const hostel = await prisma.hostel.findUnique({ where: { id: hostelId } });
+      const hostel = await prisma.hostel.findUnique({
+        where: { id: hostelId },
+        include: { city: true },
+      });
       if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
 
       const report = await prisma.report.create({
@@ -169,6 +177,7 @@ hostelsPublicRouter.post(
           where: { id: hostelId },
           data: { isActive: false },
         });
+        await hostelService.invalidateHostelCache(hostelId, hostel.city.slug);
       }
 
       return ok(res, { id: report.id }, 201);
@@ -252,7 +261,10 @@ hostelsOwnerRouter.post(
     try {
       const auth = getAuth(req);
       const hostelId = res.locals.params.id;
-      const hostel = await prisma.hostel.findUnique({ where: { id: hostelId } });
+      const hostel = await prisma.hostel.findUnique({
+        where: { id: hostelId },
+        include: { city: true },
+      });
       if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
       if (auth.role !== "admin" && hostel.ownerId !== auth.ownerId) {
         throw new AppError(403, "FORBIDDEN", "Not your hostel");
@@ -278,6 +290,8 @@ hostelsOwnerRouter.post(
           orderIndex: count,
         },
       });
+
+      await hostelService.invalidateHostelCache(hostelId, hostel.city.slug);
 
       return ok(res, image, 201);
     } catch (error) {

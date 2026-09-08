@@ -1,6 +1,7 @@
 import "dotenv/config";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
+import { CITY_REGISTRY } from "./city-registry.js";
 
 const prisma = new PrismaClient();
 
@@ -30,93 +31,53 @@ async function main() {
     });
   }
 
-  const ict = await prisma.province.findUniqueOrThrow({ where: { code: "ICT" } });
-  const punjab = await prisma.province.findUniqueOrThrow({ where: { code: "PB" } });
-  const sindh = await prisma.province.findUniqueOrThrow({ where: { code: "SD" } });
+  const provinceMap = new Map<string, number>();
+  for (const p of provinces) {
+    const prov = await prisma.province.findUniqueOrThrow({ where: { code: p.code } });
+    provinceMap.set(p.code, prov.id);
+  }
 
-  const cities = [
-    {
-      slug: "islamabad",
-      name: "Islamabad",
-      provinceId: ict.id,
-      centerLat: 33.6844,
-      centerLng: 73.0479,
-      launchStatus: "beta" as const,
-    },
-    {
-      slug: "rawalpindi",
-      name: "Rawalpindi",
-      provinceId: punjab.id,
-      centerLat: 33.5651,
-      centerLng: 73.0169,
-      launchStatus: "planned" as const,
-    },
-    {
-      slug: "lahore",
-      name: "Lahore",
-      provinceId: punjab.id,
-      centerLat: 31.5204,
-      centerLng: 74.3587,
-      launchStatus: "planned" as const,
-    },
-    {
-      slug: "karachi",
-      name: "Karachi",
-      provinceId: sindh.id,
-      centerLat: 24.8607,
-      centerLng: 67.0011,
-      launchStatus: "planned" as const,
-    },
-  ];
+  for (const config of CITY_REGISTRY) {
+    const provinceId = provinceMap.get(config.provinceCode);
+    if (!provinceId) throw new Error(`Province ${config.provinceCode} not found`);
 
-  for (const c of cities) {
-    await prisma.city.upsert({
-      where: { slug: c.slug },
+    const city = await prisma.city.upsert({
+      where: { slug: config.slug },
       update: {
-        name: c.name,
-        centerLat: c.centerLat,
-        centerLng: c.centerLng,
-        launchStatus: c.launchStatus,
-        provinceId: c.provinceId,
+        name: config.name,
+        centerLat: config.centerLat,
+        centerLng: config.centerLng,
+        launchStatus: config.launchStatus,
+        provinceId,
       },
-      create: c,
+      create: {
+        slug: config.slug,
+        name: config.name,
+        centerLat: config.centerLat,
+        centerLng: config.centerLng,
+        launchStatus: config.launchStatus,
+        provinceId,
+      },
     });
+
+    for (const a of config.areas) {
+      await prisma.area.upsert({
+        where: { cityId_slug: { cityId: city.id, slug: a.slug } },
+        update: { name: a.name },
+        create: { ...a, cityId: city.id },
+      });
+    }
+
+    for (const u of config.universities) {
+      await prisma.university.upsert({
+        where: { cityId_slug: { cityId: city.id, slug: u.slug } },
+        update: { name: u.name, latitude: u.latitude, longitude: u.longitude },
+        create: { ...u, cityId: city.id },
+      });
+    }
   }
 
   const islamabad = await prisma.city.findUniqueOrThrow({ where: { slug: "islamabad" } });
-
-  const areas = [
-    { name: "G-11", slug: "g-11" },
-    { name: "G-10", slug: "g-10" },
-    { name: "F-8", slug: "f-8" },
-    { name: "I-8", slug: "i-8" },
-    { name: "H-8", slug: "h-8" },
-    { name: "H-9", slug: "h-9" },
-    { name: "G-9", slug: "g-9" },
-    { name: "F-10", slug: "f-10" },
-  ];
-  for (const a of areas) {
-    await prisma.area.upsert({
-      where: { cityId_slug: { cityId: islamabad.id, slug: a.slug } },
-      update: { name: a.name },
-      create: { ...a, cityId: islamabad.id },
-    });
-  }
-
-  const universities = [
-    { name: "NUST", slug: "nust", latitude: 33.6425, longitude: 72.9928 },
-    { name: "FAST-NUCES Islamabad", slug: "fast-islamabad", latitude: 33.6412, longitude: 72.9835 },
-    { name: "Quaid-i-Azam University", slug: "qau", latitude: 33.7471, longitude: 73.1381 },
-    { name: "Bahria University", slug: "bahria", latitude: 33.7145, longitude: 73.0405 },
-    { name: "CUST", slug: "cust", latitude: 33.5645, longitude: 73.0685 },
-  ];
-  for (const u of universities) {
-    await prisma.university.upsert({
-      where: { cityId_slug: { cityId: islamabad.id, slug: u.slug } },
-      update: { name: u.name, latitude: u.latitude, longitude: u.longitude },
-      create: { ...u, cityId: islamabad.id },
-    });
-  }
 
   const adminEmail = process.env.ADMIN_EMAIL ?? "admin@hostelhub.local";
   const adminPassword = process.env.ADMIN_PASSWORD ?? "Admin123!ChangeMe";

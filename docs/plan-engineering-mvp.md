@@ -294,10 +294,10 @@ Flatten git; monorepo; **current majors only** (Next 16, React 19, Express 5, Ta
 - 10–15 real Islamabad listings before loud marketing
 
 ### Phase 5 — Pakistan rollout lane
-- City SEO pages (`/cities/[slug]`)
-- Redis city-scoped cache
-- Activate Lahore → Karachi → next cities per playbook in `docs/ROADMAP.md`
-- Optional city moderator role
+- City SEO pages (`/cities/[slug]`) — **Done**
+- Redis city-scoped cache — **Done** (`CachePort`, `RedisCache`, city-scoped keys, automatic mutation invalidation)
+- Activate Lahore → Karachi → next cities per playbook in `docs/ROADMAP.md` — **Ready for operations** (universities/areas seeded in registry; listing floor pending human outreach)
+- Optional city moderator role — **Pending** (trigger: >1 live city; RBAC logic implemented and tested)
 
 ## Risks (Pakistan-specific)
 

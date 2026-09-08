@@ -11,6 +11,7 @@ import { ok, validate } from "../../shared/http.js";
 import { AppError } from "../../shared/http.js";
 import { prisma } from "../../infrastructure/prisma.js";
 import { assertCityInScope, moderatedCityIds } from "./moderation.scope.js";
+import { invalidateHostelCache } from "../hostels/hostel.service.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth);
@@ -215,7 +216,10 @@ adminRouter.post(
   async (req, res, next) => {
     try {
       const auth = getAuth(req);
-      const hostel = await prisma.hostel.findUnique({ where: { id: res.locals.params.id } });
+      const hostel = await prisma.hostel.findUnique({
+        where: { id: res.locals.params.id },
+        include: { city: true },
+      });
       if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
       await assertCityInScope(auth, hostel.cityId);
 
@@ -223,6 +227,7 @@ adminRouter.post(
         where: { id: hostel.id },
         data: { isVerified: req.body.verified, isActive: true },
       });
+      await invalidateHostelCache(hostel.id, hostel.city.slug);
       return ok(res, { id: updated.id, isVerified: updated.isVerified });
     } catch (error) {
       next(error);
@@ -265,6 +270,12 @@ adminRouter.post(
         },
       });
 
+      const hostel = await prisma.hostel.findUnique({
+        where: { id: review.hostelId },
+        include: { city: true },
+      });
+      await invalidateHostelCache(review.hostelId, hostel?.city.slug);
+
       return ok(res, { id: review.id, isApproved: review.isApproved });
     } catch (error) {
       next(error);
@@ -302,6 +313,11 @@ adminRouter.post(
           where: { id: report.hostelId },
           data: { isActive: false },
         });
+        const hostel = await prisma.hostel.findUnique({
+          where: { id: report.hostelId },
+          include: { city: true },
+        });
+        await invalidateHostelCache(report.hostelId, hostel?.city.slug);
       }
 
       return ok(res, { id: report.id, status: req.body.status });
