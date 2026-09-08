@@ -1,4 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
+
+vi.mock("../../config/env.js", () => ({
+  env: {
+    CACHE_DRIVER: "noop",
+    REDIS_URL: undefined,
+  },
+}));
+
 import {
   CacheKeys,
   getOrSet,
