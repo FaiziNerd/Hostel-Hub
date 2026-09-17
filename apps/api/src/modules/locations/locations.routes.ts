@@ -3,6 +3,11 @@ import { z } from "zod";
 import { prisma } from "../../infrastructure/prisma.js";
 import { AppError, ok, validate } from "../../shared/http.js";
 import { LaunchStatusSchema } from "@hostel-hub/shared";
+import {
+  locationsListKey,
+  locationsSlugKey,
+  withCache,
+} from "../../infrastructure/cache/cache-port.js";
 
 export const locationsRouter = Router();
 
@@ -24,29 +29,30 @@ locationsRouter.get(
         launchStatus?: "planned" | "beta" | "live";
         includePlanned?: boolean;
       };
-      const cities = await prisma.city.findMany({
-        where: {
-          isActive: true,
-          ...(launchStatus
-            ? { launchStatus }
-            : includePlanned
-              ? {}
-              : { launchStatus: { in: ["live", "beta"] } }),
-        },
-        orderBy: [{ launchStatus: "asc" }, { name: "asc" }],
-        include: { province: true },
-      });
-      return ok(
-        res,
-        cities.map((c) => ({
+      const scope = launchStatus ?? (includePlanned ? "all" : "live-beta");
+      const cities = await withCache(locationsListKey("cities", scope), async () => {
+        const rows = await prisma.city.findMany({
+          where: {
+            isActive: true,
+            ...(launchStatus
+              ? { launchStatus }
+              : includePlanned
+                ? {}
+                : { launchStatus: { in: ["live", "beta"] } }),
+          },
+          orderBy: [{ launchStatus: "asc" }, { name: "asc" }],
+          include: { province: true },
+        });
+        return rows.map((c) => ({
           id: c.id,
           name: c.name,
           slug: c.slug,
           launchStatus: c.launchStatus,
           center: { lat: c.centerLat, lng: c.centerLng },
           province: c.province.name,
-        })),
-      );
+        }));
+      });
+      return ok(res, cities);
     } catch (error) {
       next(error);
     }
@@ -58,33 +64,37 @@ locationsRouter.get(
   validate({ params: z.object({ slug: z.string().min(1) }) }),
   async (req, res, next) => {
     try {
-      const city = await prisma.city.findUnique({
-        where: { slug: res.locals.params.slug },
-        include: {
-          province: true,
-          _count: {
-            select: {
-              universities: true,
-              areas: true,
-              hostels: { where: { isActive: true } },
+      const slug = res.locals.params.slug as string;
+      const city = await withCache(locationsSlugKey(slug, "detail"), async () => {
+        const row = await prisma.city.findUnique({
+          where: { slug },
+          include: {
+            province: true,
+            _count: {
+              select: {
+                universities: true,
+                areas: true,
+                hostels: { where: { isActive: true } },
+              },
             },
           },
-        },
+        });
+        if (!row) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
+        return {
+          id: row.id,
+          name: row.name,
+          slug: row.slug,
+          launchStatus: row.launchStatus,
+          center: { lat: row.centerLat, lng: row.centerLng },
+          province: row.province.name,
+          counts: {
+            universities: row._count.universities,
+            areas: row._count.areas,
+            hostels: row._count.hostels,
+          },
+        };
       });
-      if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
-      return ok(res, {
-        id: city.id,
-        name: city.name,
-        slug: city.slug,
-        launchStatus: city.launchStatus,
-        center: { lat: city.centerLat, lng: city.centerLng },
-        province: city.province.name,
-        counts: {
-          universities: city._count.universities,
-          areas: city._count.areas,
-          hostels: city._count.hostels,
-        },
-      });
+      return ok(res, city);
     } catch (error) {
       next(error);
     }
@@ -96,15 +106,15 @@ locationsRouter.get(
   validate({ params: z.object({ slug: z.string().min(1) }) }),
   async (req, res, next) => {
     try {
-      const city = await prisma.city.findUnique({ where: { slug: res.locals.params.slug } });
-      if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
-      const universities = await prisma.university.findMany({
-        where: { cityId: city.id },
-        orderBy: { name: "asc" },
-      });
-      return ok(
-        res,
-        universities.map((u) => ({
+      const slug = res.locals.params.slug as string;
+      const universities = await withCache(locationsSlugKey(slug, "universities"), async () => {
+        const city = await prisma.city.findUnique({ where: { slug } });
+        if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
+        const rows = await prisma.university.findMany({
+          where: { cityId: city.id },
+          orderBy: { name: "asc" },
+        });
+        return rows.map((u) => ({
           id: u.id,
           name: u.name,
           slug: u.slug,
@@ -112,8 +122,9 @@ locationsRouter.get(
             u.latitude != null && u.longitude != null
               ? { lat: u.latitude, lng: u.longitude }
               : null,
-        })),
-      );
+        }));
+      });
+      return ok(res, universities);
     } catch (error) {
       next(error);
     }
@@ -125,16 +136,17 @@ locationsRouter.get(
   validate({ params: z.object({ slug: z.string().min(1) }) }),
   async (req, res, next) => {
     try {
-      const city = await prisma.city.findUnique({ where: { slug: res.locals.params.slug } });
-      if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
-      const areas = await prisma.area.findMany({
-        where: { cityId: city.id },
-        orderBy: { name: "asc" },
+      const slug = res.locals.params.slug as string;
+      const areas = await withCache(locationsSlugKey(slug, "areas"), async () => {
+        const city = await prisma.city.findUnique({ where: { slug } });
+        if (!city) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
+        const rows = await prisma.area.findMany({
+          where: { cityId: city.id },
+          orderBy: { name: "asc" },
+        });
+        return rows.map((a) => ({ id: a.id, name: a.name, slug: a.slug }));
       });
-      return ok(
-        res,
-        areas.map((a) => ({ id: a.id, name: a.name, slug: a.slug })),
-      );
+      return ok(res, areas);
     } catch (error) {
       next(error);
     }
@@ -143,7 +155,9 @@ locationsRouter.get(
 
 locationsRouter.get("/amenities", async (_req, res, next) => {
   try {
-    const amenities = await prisma.amenity.findMany({ orderBy: { name: "asc" } });
+    const amenities = await withCache(locationsListKey("amenities", "all"), async () => {
+      return prisma.amenity.findMany({ orderBy: { name: "asc" } });
+    });
     return ok(res, amenities);
   } catch (error) {
     next(error);

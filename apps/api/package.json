@@ -13,8 +13,11 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "db:activate": "tsx scripts/activate-city.ts",
+    "analytics:purge": "tsx scripts/purge-analytics.ts",
     "db:up": "tsx scripts/start-embedded-db.ts",
-    "test": "vitest run",
+    "test": "vitest run --exclude \"**/*.integration.test.ts\"",
+    "test:integration": "vitest run src/integration",
     "lint": "eslint src --max-warnings 0"
   },
   "dependencies": {
@@ -28,10 +31,12 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
+    "ioredis": "^6.0.0",
     "jose": "^6.1.0",
     "multer": "^2.0.2",
     "pino": "^9.9.5",
     "pino-http": "^10.5.0",
+    "sharp": "^0.35.4",
     "zod": "^4.1.5"
   },
   "prisma": {
@@ -44,12 +49,14 @@
     "@types/express": "^5.0.3",
     "@types/multer": "^2.0.0",
     "@types/node": "^24.3.1",
+    "@types/supertest": "^7.2.1",
     "embedded-postgres": "^18.4.0-beta.17",
     "eslint": "^9.35.0",
-    "prisma": "^6.16.0",
+    "prisma": "^6.12.0",
+    "supertest": "^7.2.2",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
     "typescript-eslint": "^8.46.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.0.0"
   }
 }

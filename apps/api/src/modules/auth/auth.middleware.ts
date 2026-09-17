@@ -1,6 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
-import { OwnerLoginSchema, OwnerRegisterSchema } from "@hostel-hub/shared";
-import { loginOwner, registerOwner, verifyAccessToken } from "./auth.service.js";
+import { OwnerLoginSchema, OwnerRegisterSchema, RefreshTokenSchema } from "@hostel-hub/shared";
+import {
+  loginOwner,
+  refreshAccessToken,
+  registerOwner,
+  verifyAccessToken,
+} from "./auth.service.js";
 import { AppError, ok, validate } from "../../shared/http.js";
 
 export const authRouterHandlers = {
@@ -21,6 +26,16 @@ export const authRouterHandlers = {
       try {
         const result = await loginOwner(req.body);
         return ok(res, result);
+      } catch (error) {
+        next(error);
+      }
+    },
+  ],
+  refresh: [
+    validate({ body: RefreshTokenSchema }),
+    async (req: Request, res: Response, next: NextFunction) => {
+      try {
+        return ok(res, await refreshAccessToken(req.body.refreshToken));
       } catch (error) {
         next(error);
       }

@@ -11,6 +11,7 @@ import { ok, validate } from "../../shared/http.js";
 import { AppError } from "../../shared/http.js";
 import { prisma } from "../../infrastructure/prisma.js";
 import { assertCityInScope, moderatedCityIds } from "./moderation.scope.js";
+import { invalidateCity } from "../../infrastructure/cache/cache-port.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth);
@@ -171,6 +172,7 @@ adminRouter.get(
           genderPolicy: h.genderPolicy,
           isVerified: h.isVerified,
           isActive: h.isActive,
+          isFeatured: h.isFeatured,
           city: h.city,
           owner: h.owner,
           imageCount: h._count.images,
@@ -205,6 +207,26 @@ adminRouter.get("/reports", requireModerator, async (req, res, next) => {
   }
 });
 
+adminRouter.get("/reviews", requireModerator, async (req, res, next) => {
+  try {
+    const auth = getAuth(req);
+    const scope = await moderatedCityIds(auth);
+    const reviews = await prisma.review.findMany({
+      where: {
+        ...(scope !== null ? { hostel: { cityId: { in: scope } } } : {}),
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+      include: {
+        hostel: { select: { id: true, name: true, cityId: true } },
+      },
+    });
+    return ok(res, reviews);
+  } catch (error) {
+    next(error);
+  }
+});
+
 adminRouter.post(
   "/hostels/:id/verify",
   requireModerator,
@@ -223,7 +245,33 @@ adminRouter.post(
         where: { id: hostel.id },
         data: { isVerified: req.body.verified, isActive: true },
       });
+      await invalidateCity(hostel.cityId);
       return ok(res, { id: updated.id, isVerified: updated.isVerified });
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+adminRouter.post(
+  "/hostels/:id/feature",
+  requireModerator,
+  validate({
+    params: z.object({ id: z.coerce.number().int().positive() }),
+    body: z.object({ featured: z.boolean() }),
+  }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      const hostel = await prisma.hostel.findUnique({ where: { id: res.locals.params.id } });
+      if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
+      await assertCityInScope(auth, hostel.cityId);
+      const updated = await prisma.hostel.update({
+        where: { id: hostel.id },
+        data: { isFeatured: req.body.featured },
+      });
+      await invalidateCity(hostel.cityId);
+      return ok(res, { id: updated.id, isFeatured: updated.isFeatured });
     } catch (error) {
       next(error);
     }
@@ -264,6 +312,7 @@ adminRouter.post(
           totalReviews: agg._count,
         },
       });
+      await invalidateCity(existing.hostel.cityId);
 
       return ok(res, { id: review.id, isApproved: review.isApproved });
     } catch (error) {
@@ -303,6 +352,7 @@ adminRouter.post(
           data: { isActive: false },
         });
       }
+      await invalidateCity(report.hostel.cityId);
 
       return ok(res, { id: report.id, status: req.body.status });
     } catch (error) {

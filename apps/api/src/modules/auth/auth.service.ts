@@ -53,6 +53,30 @@ export async function verifyAccessToken(token: string): Promise<AuthTokenPayload
   return { sub: payload.sub, role: payload.role as OwnerRole, email: payload.email };
 }
 
+export async function refreshAccessToken(token: string) {
+  try {
+    const { payload } = await jwtVerify(token, refreshSecret);
+    const ownerId = Number(payload.sub);
+    if (!Number.isInteger(ownerId) || ownerId <= 0) {
+      throw new Error("Invalid subject");
+    }
+    const owner = await prisma.owner.findUnique({ where: { id: ownerId } });
+    if (!owner) throw new Error("Owner not found");
+    const nextPayload: AuthTokenPayload = {
+      sub: String(owner.id),
+      role: owner.role,
+      email: owner.email,
+    };
+    return {
+      accessToken: await signAccessToken(nextPayload),
+      refreshToken: await signRefreshToken(nextPayload),
+      owner: sanitizeOwner(owner),
+    };
+  } catch {
+    throw new AppError(401, "INVALID_REFRESH_TOKEN", "Session expired. Please sign in again.");
+  }
+}
+
 export async function registerOwner(input: OwnerRegister) {
   const existing = await prisma.owner.findUnique({ where: { email: input.email.toLowerCase() } });
   if (existing) throw new AppError(409, "EMAIL_TAKEN", "Email already registered");
@@ -109,9 +133,12 @@ export function sanitizeOwner(owner: {
 }
 
 export function normalizePkPhone(phone: string): string {
-  const digits = phone.replace(/\D/g, "");
+  // Strip the international access prefix first so "0092 300 1234567" is
+  // treated the same as "+92 300 1234567".
+  let digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
   if (digits.startsWith("92") && digits.length >= 12) return `+${digits}`;
   if (digits.startsWith("0") && digits.length === 11) return `+92${digits.slice(1)}`;
   if (digits.length === 10) return `+92${digits}`;
-  return phone.startsWith("+") ? phone : `+${digits}`;
+  return `+${digits}`;
 }
