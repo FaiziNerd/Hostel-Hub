@@ -31,14 +31,24 @@ export class RedisCache implements CachePort {
     this.client = new Redis(url, {
       // Never let cache failures take the API down.
       maxRetriesPerRequest: 2,
-      lazyConnect: true,
       enableOfflineQueue: false,
     });
     this.client.on("error", (err) => logger.warn({ err }, "redis cache error"));
   }
 
+  private async ready(): Promise<boolean> {
+    try {
+      if (this.client.status === "wait") await this.client.connect();
+      await this.client.ping();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async get(key: string): Promise<string | null> {
     try {
+      if (!(await this.ready())) return null;
       return await this.client.get(key);
     } catch {
       return null;
@@ -47,6 +57,7 @@ export class RedisCache implements CachePort {
 
   async set(key: string, value: string, ttlSeconds: number): Promise<void> {
     try {
+      if (!(await this.ready())) return;
       await this.client.set(key, value, "EX", ttlSeconds);
     } catch {
       /* cache is best-effort */
@@ -55,6 +66,7 @@ export class RedisCache implements CachePort {
 
   async del(key: string): Promise<void> {
     try {
+      if (!(await this.ready())) return;
       await this.client.del(key);
     } catch {
       /* cache is best-effort */
@@ -67,6 +79,7 @@ export class RedisCache implements CachePort {
 
   async delByPattern(pattern: string): Promise<void> {
     try {
+      if (!(await this.ready())) return;
       let cursor = "0";
       do {
         const [nextCursor, keys] = await this.client.scan(

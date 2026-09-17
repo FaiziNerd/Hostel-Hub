@@ -131,16 +131,20 @@ describe.skipIf(!run)("MVP database integration", () => {
   });
 
   it("keeps gallery order, primary selection, and deletion consistent", async () => {
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    );
     const file = (name: string): Express.Multer.File => ({
       fieldname: "images",
       originalname: name,
       encoding: "7bit",
       mimetype: "image/png",
-      size: 8,
+      size: png.length,
       destination: "",
       filename: "",
       path: "",
-      buffer: Buffer.from("test-png"),
+      buffer: png,
       stream: undefined as never,
     });
     const actor = { ownerId, isAdmin: false };
