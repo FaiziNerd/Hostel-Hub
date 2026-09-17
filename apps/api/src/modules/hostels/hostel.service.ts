@@ -3,6 +3,12 @@ import { AppError } from "../../shared/http.js";
 import type { CreateHostel, UpdateHostel, NearbyQuery, HostelSearchQuery } from "@hostel-hub/shared";
 import { findNearby, getHostelById, searchHostels } from "./hostel.repository.js";
 import { normalizePkPhone } from "../auth/auth.service.js";
+import {
+  hostelsNearbyKey,
+  hostelsSearchKey,
+  invalidateCity,
+  withCache,
+} from "../../infrastructure/cache/cache-port.js";
 
 function mapNearby(row: Awaited<ReturnType<typeof findNearby>>["rows"][number]) {
   return {
@@ -16,6 +22,7 @@ function mapNearby(row: Awaited<ReturnType<typeof findNearby>>["rows"][number]) 
     totalReviews: row.total_reviews,
     genderPolicy: row.gender_policy,
     isVerified: row.is_verified,
+    isFeatured: Boolean(row.is_featured),
     citySlug: row.city_slug,
     image: row.primary_image,
     coordinates: { lat: row.latitude, lng: row.longitude },
@@ -23,34 +30,39 @@ function mapNearby(row: Awaited<ReturnType<typeof findNearby>>["rows"][number]) 
 }
 
 export async function listNearby(query: NearbyQuery) {
-  const { rows, total } = await findNearby(query);
-  return {
-    items: rows.map(mapNearby),
-    pagination: { total, page: query.page, limit: query.limit },
-  };
+  return withCache(hostelsNearbyKey(query), async () => {
+    const { rows, total } = await findNearby(query);
+    return {
+      items: rows.map(mapNearby),
+      pagination: { total, page: query.page, limit: query.limit },
+    };
+  });
 }
 
 export async function listHostels(query: HostelSearchQuery) {
-  const { hostels, total } = await searchHostels(query);
-  return {
-    items: hostels.map((h) => ({
-      id: h.id,
-      name: h.name,
-      address: h.address,
-      pricePerBed: Number(h.pricePerBed),
-      availableBeds: h.availableBeds,
-      rating: Number(h.rating),
-      totalReviews: h.totalReviews,
-      genderPolicy: h.genderPolicy,
-      isVerified: h.isVerified,
-      citySlug: h.city.slug,
-      area: h.area?.name ?? null,
-      image: h.images[0]?.imageUrl ?? null,
-      amenities: h.amenities.map((a) => a.amenity.name),
-      coordinates: { lat: h.latitude, lng: h.longitude },
-    })),
-    pagination: { total, page: query.page, limit: query.limit },
-  };
+  return withCache(hostelsSearchKey(query), async () => {
+    const { hostels, total } = await searchHostels(query);
+    return {
+      items: hostels.map((h) => ({
+        id: h.id,
+        name: h.name,
+        address: h.address,
+        pricePerBed: Number(h.pricePerBed),
+        availableBeds: h.availableBeds,
+        rating: Number(h.rating),
+        totalReviews: h.totalReviews,
+        genderPolicy: h.genderPolicy,
+        isVerified: h.isVerified,
+        isFeatured: h.isFeatured,
+        citySlug: h.city.slug,
+        area: h.area?.name ?? null,
+        image: h.images[0]?.imageUrl ?? null,
+        amenities: h.amenities.map((a) => a.amenity.name),
+        coordinates: { lat: h.latitude, lng: h.longitude },
+      })),
+      pagination: { total, page: query.page, limit: query.limit },
+    };
+  });
 }
 
 export async function getHostel(id: number) {
@@ -68,6 +80,7 @@ export async function getHostel(id: number) {
     checkIn: h.checkInTime,
     checkOut: h.checkOutTime,
     isVerified: h.isVerified,
+    isFeatured: h.isFeatured,
     rating: Number(h.rating),
     totalReviews: h.totalReviews,
     city: { id: h.city.id, name: h.city.name, slug: h.city.slug },
@@ -100,6 +113,13 @@ export async function getHostel(id: number) {
 export async function createHostel(ownerId: number, input: CreateHostel) {
   const city = await prisma.city.findUnique({ where: { id: input.cityId } });
   if (!city) throw new AppError(400, "INVALID_CITY", "City not found");
+  if (city.launchStatus === "planned") {
+    throw new AppError(
+      409,
+      "CITY_NOT_ACTIVE",
+      `${city.name} is not accepting listings yet`,
+    );
+  }
 
   if (input.availableBeds > input.totalBeds) {
     throw new AppError(400, "INVALID_BEDS", "availableBeds cannot exceed totalBeds");
@@ -133,6 +153,8 @@ export async function createHostel(ownerId: number, input: CreateHostel) {
     },
   });
 
+  await invalidateCity(input.cityId);
+
   return { id: hostel.id, name: hostel.name, status: "pending_verification" };
 }
 
@@ -141,6 +163,12 @@ export async function updateHostel(ownerId: number, hostelId: number, input: Upd
   if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
   if (!isAdmin && hostel.ownerId !== ownerId) {
     throw new AppError(403, "FORBIDDEN", "Not your hostel");
+  }
+
+  const nextTotalBeds = input.totalBeds ?? hostel.totalBeds;
+  const nextAvailableBeds = input.availableBeds ?? hostel.availableBeds;
+  if (nextAvailableBeds > nextTotalBeds) {
+    throw new AppError(400, "INVALID_BEDS", "availableBeds cannot exceed totalBeds");
   }
 
   const updated = await prisma.hostel.update({
@@ -177,6 +205,8 @@ export async function updateHostel(ownerId: number, hostelId: number, input: Upd
     });
   }
 
+  await invalidateCity(hostel.cityId);
+
   return { id: updated.id, name: updated.name };
 }
 
@@ -188,6 +218,7 @@ export async function getOwnerHostel(ownerId: number, hostelId: number, isAdmin 
       area: true,
       amenities: true,
       universities: true,
+      images: { orderBy: [{ isPrimary: "desc" }, { orderIndex: "asc" }] },
     },
   });
   if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
@@ -215,6 +246,13 @@ export async function getOwnerHostel(ownerId: number, hostelId: number, isAdmin 
     areaId: hostel.areaId,
     amenityIds: hostel.amenities.map((a) => a.amenityId),
     universityIds: hostel.universities.map((u) => u.universityId),
+    images: hostel.images.map((image) => ({
+      id: image.id,
+      url: image.imageUrl,
+      altText: image.altText,
+      isPrimary: image.isPrimary,
+      orderIndex: image.orderIndex,
+    })),
   };
 }
 

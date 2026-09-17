@@ -2,6 +2,7 @@ import { prisma } from "../../infrastructure/prisma.js";
 import { AppError } from "../../shared/http.js";
 import type { NearbyQuery, HostelSearchQuery } from "@hostel-hub/shared";
 import { Prisma } from "@prisma/client";
+import { haversineKmSql, isPostgisUnavailable, postgisDistanceKmSql } from "./geo.js";
 
 export type NearbyRow = {
   id: number;
@@ -15,26 +16,18 @@ export type NearbyRow = {
   total_reviews: number;
   gender_policy: string;
   is_verified: boolean;
+  is_featured: boolean;
   city_slug: string;
   distance_km: number;
   primary_image: string | null;
 };
 
-export async function findNearby(query: NearbyQuery): Promise<{ rows: NearbyRow[]; total: number }> {
+async function nearbyWithDistance(query: NearbyQuery, distanceSql: Prisma.Sql) {
   const offset = (query.page - 1) * query.limit;
-  // Haversine in km — works without PostGIS (Docker-free local). Swap to ST_DWithin when PostGIS is available.
-  const distanceSql = Prisma.sql`(
-    6371 * acos(
-      least(1.0, greatest(-1.0,
-        cos(radians(${query.lat})) * cos(radians(h.latitude))
-        * cos(radians(h.longitude) - radians(${query.lng}))
-        + sin(radians(${query.lat})) * sin(radians(h.latitude))
-      ))
-    )
-  )`;
 
   const filters: Prisma.Sql[] = [
     Prisma.sql`h.is_active = true`,
+    Prisma.sql`c.launch_status IN ('beta'::"LaunchStatus", 'live'::"LaunchStatus")`,
     Prisma.sql`${distanceSql} <= ${query.radius}`,
   ];
 
@@ -65,6 +58,7 @@ export async function findNearby(query: NearbyQuery): Promise<{ rows: NearbyRow[
       h.total_reviews,
       h.gender_policy::text,
       h.is_verified,
+      h.is_featured,
       c.slug AS city_slug,
       ${distanceSql} AS distance_km,
       (
@@ -83,10 +77,20 @@ export async function findNearby(query: NearbyQuery): Promise<{ rows: NearbyRow[
   const countRows = await prisma.$queryRaw<Array<{ count: bigint }>>`
     SELECT COUNT(*)::bigint AS count
     FROM hostels h
+    JOIN cities c ON c.id = h.city_id
     ${whereSql}
   `;
 
   return { rows, total: Number(countRows[0]?.count ?? 0) };
+}
+
+export async function findNearby(query: NearbyQuery): Promise<{ rows: NearbyRow[]; total: number }> {
+  try {
+    return await nearbyWithDistance(query, postgisDistanceKmSql(query));
+  } catch (error) {
+    if (!isPostgisUnavailable(error)) throw error;
+    return nearbyWithDistance(query, haversineKmSql(query));
+  }
 }
 
 export async function searchHostels(query: HostelSearchQuery) {
@@ -98,13 +102,19 @@ export async function searchHostels(query: HostelSearchQuery) {
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
-    const cities = await prisma.city.findMany({ where: { slug: { in: slugs } } });
+    const cities = await prisma.city.findMany({
+      where: {
+        slug: { in: slugs },
+        launchStatus: { in: ["beta", "live"] },
+      },
+    });
     if (!cities.length) throw new AppError(404, "CITY_NOT_FOUND", "City not found");
     cityIds = cities.map((c) => c.id);
   }
 
   const where: Prisma.HostelWhereInput = {
     isActive: true,
+    city: { launchStatus: { in: ["beta", "live"] } },
     ...(cityIds?.length === 1
       ? { cityId: cityIds[0] }
       : cityIds?.length
@@ -133,12 +143,14 @@ export async function searchHostels(query: HostelSearchQuery) {
       : {}),
   };
 
-  const orderBy: Prisma.HostelOrderByWithRelationInput =
+  const orderBy: Prisma.HostelOrderByWithRelationInput[] = [
+    { isFeatured: "desc" },
     query.sort === "price"
       ? { pricePerBed: "asc" }
       : query.sort === "newest"
         ? { createdAt: "desc" }
-        : { rating: "desc" };
+        : { rating: "desc" },
+  ];
 
   const [total, hostels] = await Promise.all([
     prisma.hostel.count({ where }),

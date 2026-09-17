@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { env } from "../../config/env.js";
 
 export interface StoredObject {
@@ -10,6 +10,7 @@ export interface StoredObject {
 
 export interface StoragePort {
   save(file: { buffer: Buffer; originalname: string; mimetype: string }, folder: string): Promise<StoredObject>;
+  delete(key: string): Promise<void>;
 }
 
 function safeFileName(originalname: string): string {
@@ -32,6 +33,19 @@ export class LocalDiskStorage implements StoragePort {
     const relative = `/uploads/${key}`;
     const base = env.PUBLIC_BASE_URL?.replace(/\/$/, "");
     return { key, url: base ? `${base}${relative}` : relative };
+  }
+
+  async delete(key: string): Promise<void> {
+    const root = path.resolve(this.rootDir);
+    const target = path.resolve(root, key);
+    if (target !== root && !target.startsWith(`${root}${path.sep}`)) {
+      throw new Error("Refusing to delete outside upload directory");
+    }
+    try {
+      await fs.unlink(target);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
   }
 }
 
@@ -75,6 +89,10 @@ export class S3Storage implements StoragePort {
       }),
     );
     return { key, url: `${this.publicBase}/${key}` };
+  }
+
+  async delete(key: string): Promise<void> {
+    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
   }
 }
 

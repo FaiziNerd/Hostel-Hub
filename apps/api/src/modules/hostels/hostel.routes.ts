@@ -6,7 +6,11 @@ import {
   CreateReportSchema,
   CreateReviewSchema,
   HostelSearchQuerySchema,
+  ALLOWED_IMAGE_MIMES,
+  MAX_HOSTEL_IMAGE_BYTES,
   NearbyQuerySchema,
+  ReorderHostelImagesSchema,
+  UpdateHostelImageSchema,
   UpdateHostelSchema,
 } from "@hostel-hub/shared";
 import { getAuth, requireAuth } from "../auth/auth.middleware.js";
@@ -14,10 +18,25 @@ import { ok, validate } from "../../shared/http.js";
 import * as hostelService from "./hostel.service.js";
 import { prisma } from "../../infrastructure/prisma.js";
 import { AppError } from "../../shared/http.js";
-import { storage } from "../../infrastructure/storage/storage-port.js";
+import { invalidateCity } from "../../infrastructure/cache/cache-port.js";
 import multer from "multer";
+import * as imageService from "./hostel-images.service.js";
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const ALLOWED_IMAGE_TYPES = new Set<string>(ALLOWED_IMAGE_MIMES);
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_HOSTEL_IMAGE_BYTES, files: 12 },
+  // Uploads are served from the static /uploads mount, so only accept raster
+  // image types. SVG is excluded because it can carry markup.
+  fileFilter: (_req, file, cb) => {
+    if (!ALLOWED_IMAGE_TYPES.has(file.mimetype)) {
+      cb(new AppError(400, "UNSUPPORTED_IMAGE_TYPE", "Upload a JPEG, PNG or WebP image"));
+      return;
+    }
+    cb(null, true);
+  },
+});
 
 export const hostelsPublicRouter = Router();
 export const hostelsOwnerRouter = Router();
@@ -105,6 +124,8 @@ hostelsPublicRouter.post(
         },
       });
 
+      await invalidateCity(hostel.cityId);
+
       return ok(res, { id: review.id }, 201);
     } catch (error) {
       next(error);
@@ -160,16 +181,23 @@ hostelsPublicRouter.post(
         },
       });
 
+      // Count distinct reporters, not raw rows — otherwise one session can
+      // unpublish any listing by submitting five reports.
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      const recent = await prisma.report.count({
+      const reporters = await prisma.report.findMany({
         where: { hostelId, createdAt: { gte: since } },
+        distinct: ["sessionId"],
+        select: { sessionId: true },
       });
+      const recent = reporters.length;
       if (recent >= 5) {
         await prisma.hostel.update({
           where: { id: hostelId },
           data: { isActive: false },
         });
       }
+
+      await invalidateCity(hostel.cityId);
 
       return ok(res, { id: report.id }, 201);
     } catch (error) {
@@ -247,39 +275,121 @@ hostelsOwnerRouter.patch(
 hostelsOwnerRouter.post(
   "/:id/images",
   validate({ params: z.object({ id: z.coerce.number().int().positive() }) }),
-  upload.single("image"),
+  upload.fields([{ name: "images", maxCount: 12 }, { name: "image", maxCount: 1 }]),
   async (req, res, next) => {
     try {
       const auth = getAuth(req);
       const hostelId = res.locals.params.id;
-      const hostel = await prisma.hostel.findUnique({ where: { id: hostelId } });
-      if (!hostel) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
-      if (auth.role !== "admin" && hostel.ownerId !== auth.ownerId) {
-        throw new AppError(403, "FORBIDDEN", "Not your hostel");
-      }
-      if (!req.file) throw new AppError(400, "NO_FILE", "Image file required");
-
-      const stored = await storage.save(
-        {
-          buffer: req.file.buffer,
-          originalname: req.file.originalname,
-          mimetype: req.file.mimetype,
-        },
-        `hostels/${hostelId}`,
+      const fields = req.files as Record<string, Express.Multer.File[]> | undefined;
+      const files = [...(fields?.images ?? []), ...(fields?.image ?? [])];
+      if (!files.length) throw new AppError(400, "NO_FILE", "At least one photo is required");
+      const images = await imageService.uploadImages(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        hostelId,
+        files,
+        typeof req.body.altText === "string" ? req.body.altText : undefined,
       );
+      return ok(res, images, 201);
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-      const count = await prisma.hostelImage.count({ where: { hostelId } });
-      const image = await prisma.hostelImage.create({
-        data: {
-          hostelId,
-          imageUrl: stored.url,
-          altText: req.body.altText,
-          isPrimary: count === 0,
-          orderIndex: count,
-        },
-      });
+hostelsOwnerRouter.get(
+  "/:id/images",
+  validate({ params: z.object({ id: z.coerce.number().int().positive() }) }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      return ok(res, await imageService.listImages(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        res.locals.params.id,
+      ));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
 
-      return ok(res, image, 201);
+hostelsOwnerRouter.patch(
+  "/:id/images/reorder",
+  validate({
+    params: z.object({ id: z.coerce.number().int().positive() }),
+    body: ReorderHostelImagesSchema,
+  }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      return ok(res, await imageService.reorderImages(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        res.locals.params.id,
+        req.body.imageIds,
+      ));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+hostelsOwnerRouter.post(
+  "/:id/images/:imageId/primary",
+  validate({ params: z.object({
+    id: z.coerce.number().int().positive(),
+    imageId: z.coerce.number().int().positive(),
+  }) }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      return ok(res, await imageService.setPrimary(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        res.locals.params.id,
+        res.locals.params.imageId,
+      ));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+hostelsOwnerRouter.patch(
+  "/:id/images/:imageId",
+  validate({
+    params: z.object({
+      id: z.coerce.number().int().positive(),
+      imageId: z.coerce.number().int().positive(),
+    }),
+    body: UpdateHostelImageSchema,
+  }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      return ok(res, await imageService.updateImage(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        res.locals.params.id,
+        res.locals.params.imageId,
+        req.body.altText,
+      ));
+    } catch (error) {
+      next(error);
+    }
+  },
+);
+
+hostelsOwnerRouter.delete(
+  "/:id/images/:imageId",
+  validate({ params: z.object({
+    id: z.coerce.number().int().positive(),
+    imageId: z.coerce.number().int().positive(),
+  }) }),
+  async (req, res, next) => {
+    try {
+      const auth = getAuth(req);
+      return ok(res, await imageService.deleteImage(
+        { ownerId: auth.ownerId, isAdmin: auth.role === "admin" },
+        res.locals.params.id,
+        res.locals.params.imageId,
+      ));
     } catch (error) {
       next(error);
     }
