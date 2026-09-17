@@ -166,6 +166,8 @@ describe.skipIf(!run)("MVP database integration", () => {
     const cache = new RedisCache(process.env.REDIS_URL);
     await cache.set("integration:city:1:a", "one", 60);
     await cache.set("integration:city:2:a", "two", 60);
+    expect(await cache.get("integration:city:1:a")).toBe("one");
+    expect(await cache.get("integration:city:2:a")).toBe("two");
     await cache.delPrefix("integration:city:1:");
     expect(await cache.get("integration:city:1:a")).toBeNull();
     expect(await cache.get("integration:city:2:a")).toBe("two");

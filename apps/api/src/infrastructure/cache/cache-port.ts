@@ -26,21 +26,38 @@ export class NoopCache implements CachePort {
 
 export class RedisCache implements CachePort {
   private readonly client: Redis;
+  private readonly connected: Promise<boolean>;
 
   constructor(url: string) {
     this.client = new Redis(url, {
-      // Never let cache failures take the API down.
       maxRetriesPerRequest: 2,
       enableOfflineQueue: false,
     });
     this.client.on("error", (err) => logger.warn({ err }, "redis cache error"));
+    this.connected = new Promise((resolve) => {
+      if (this.client.status === "ready") {
+        resolve(true);
+        return;
+      }
+      const finish = (ok: boolean) => {
+        clearTimeout(timer);
+        this.client.off("ready", onReady);
+        this.client.off("end", onEnd);
+        resolve(ok);
+      };
+      const onReady = () => finish(true);
+      const onEnd = () => finish(false);
+      const timer = setTimeout(() => finish(false), 2000);
+      this.client.once("ready", onReady);
+      this.client.once("end", onEnd);
+    });
   }
 
   private async ready(): Promise<boolean> {
     try {
+      if (this.client.status === "ready") return true;
       if (this.client.status === "wait") await this.client.connect();
-      await this.client.ping();
-      return true;
+      return await this.connected;
     } catch {
       return false;
     }
@@ -82,13 +99,7 @@ export class RedisCache implements CachePort {
       if (!(await this.ready())) return;
       let cursor = "0";
       do {
-        const [nextCursor, keys] = await this.client.scan(
-          cursor,
-          "MATCH",
-          pattern,
-          "COUNT",
-          100,
-        );
+        const [nextCursor, keys] = await this.client.scan(cursor, "MATCH", pattern, "COUNT", 100);
         cursor = nextCursor;
         if (keys.length) await this.client.del(...keys);
       } while (cursor !== "0");
@@ -160,8 +171,6 @@ export function invalidateCity(cityId: number): Promise<void> {
   const cache = getCache();
   return Promise.all([
     cache.delPrefix(`hostels:city:${cityId}:`),
-    // Slug, GPS and unfiltered cache keys do not encode a city id, so clear
-    // those bounded namespaces after a listing mutation.
     cache.delPrefix("hostels:cities:"),
     cache.delPrefix("hostels:gps:"),
     cache.delPrefix("hostels:all:"),
