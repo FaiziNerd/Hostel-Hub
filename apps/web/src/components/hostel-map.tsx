@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import type { HostelCard } from "@/lib/api";
 import Link from "next/link";
 import { useEffect } from "react";
+import { formatPkr } from "@/lib/format";
 
 const icon = L.icon({
   iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
@@ -44,7 +45,11 @@ export function HostelMap({
   center: { lat: number; lng: number };
 }) {
   return (
-    <div className="h-[min(42vh,320px)] overflow-hidden rounded-[8px] border border-[var(--border)] bg-white sm:h-[380px] lg:h-[420px]">
+    <div
+      role="region"
+      aria-label={`Map showing ${hostels.length} student hostel${hostels.length === 1 ? "" : "s"}`}
+      className="hh-map-frame h-[min(42vh,320px)] sm:h-[380px] lg:h-[420px]"
+    >
       <MapContainer
         center={[center.lat, center.lng]}
         zoom={12}
@@ -66,7 +71,7 @@ export function HostelMap({
             <Popup>
               <strong>{h.name}</strong>
               <br />
-              Rs {h.pricePerBed.toLocaleString()}
+              {formatPkr(h.pricePerBed)}
               <br />
               <Link href={`/hostels/${h.id}`}>View</Link>
             </Popup>

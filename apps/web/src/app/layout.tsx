@@ -1,15 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Manrope, Syne } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 import { SentryInit } from "@/components/sentry-init";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Toaster } from "@/components/ui/sonner";
+import { PwaRegister } from "@/components/pwa-register";
 import { cn } from "@/lib/utils";
 
-const display = Syne({
+const display = Fraunces({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-sign",
   display: "swap",
 });
 
@@ -29,13 +30,19 @@ export const metadata: Metadata = {
   title: "Hostel Hub - Find student hostels in Pakistan",
   description:
     "Map-based hostel discovery for students. Islamabad first, built to expand city by city.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Hostel Hub",
+    statusBarStyle: "default",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#eef1f5",
+  themeColor: "#f0f6f2",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -46,6 +53,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to content
         </a>
         <SentryInit />
+        <PwaRegister />
         <SiteHeader />
         <main id="main-content" className="min-w-0" tabIndex={-1}>
           {children}

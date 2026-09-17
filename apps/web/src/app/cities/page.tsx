@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { serverApi } from "@/lib/server-api";
+import { PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = {
   title: "Cities - Hostel Hub",
@@ -27,7 +28,7 @@ export default async function CitiesIndexPage() {
   const planned = cities.filter((c) => c.launchStatus === "planned");
 
   return (
-    <div className="hh-page max-w-3xl">
+    <PageShell width="content">
       <h1 className="hh-page-title">Cities</h1>
       <p className="hh-page-lede">
         Hostel Hub rolls out city by city. Search only opens when a city has enough listings.
@@ -77,6 +78,6 @@ export default async function CitiesIndexPage() {
           </div>
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }

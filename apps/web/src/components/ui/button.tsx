@@ -7,33 +7,33 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary !text-white hover:bg-[color-mix(in_srgb,var(--primary)_88%,#000)] hover:!text-white rounded-[5px] h-11 min-h-11 px-[1.15rem] font-semibold",
+        default: "bg-primary !text-white hover:bg-[color-mix(in_srgb,var(--primary)_88%,#000)] hover:!text-white rounded-full h-11 min-h-11 px-5 font-medium",
         outline:
-          "border-border bg-background !text-foreground shadow-[var(--shadow-border)] hover:bg-muted hover:!text-foreground rounded-[5px] h-11 min-h-11",
+          "border-border bg-background !text-foreground shadow-[var(--shadow-border)] hover:bg-muted hover:!text-foreground rounded-full h-11 min-h-11",
         secondary:
-          "bg-secondary !text-secondary-foreground shadow-[var(--shadow-border)] hover:bg-muted rounded-[5px]",
+          "bg-secondary !text-secondary-foreground shadow-[var(--shadow-border)] hover:bg-muted rounded-full",
         ghost:
-          "bg-secondary !text-foreground shadow-[var(--shadow-border)] hover:bg-white rounded-[5px] h-11 min-h-11 px-[1.15rem] font-semibold",
+          "bg-secondary !text-foreground shadow-[var(--shadow-border)] hover:bg-white rounded-full h-11 min-h-11 px-5 font-medium",
         destructive:
-          "bg-destructive !text-white hover:bg-[color-mix(in_srgb,var(--destructive)_88%,#000)] rounded-[5px]",
+          "bg-destructive !text-white hover:bg-[color-mix(in_srgb,var(--destructive)_88%,#000)] rounded-full",
         link: "!text-primary underline-offset-4 hover:underline",
         inverse:
-          "bg-white !text-[var(--color-ink)] shadow-[var(--shadow-border)] hover:bg-[var(--color-canvas)] rounded-[7px] h-11 min-h-11 px-[1.15rem] font-semibold",
+          "bg-white !text-[var(--color-ink)] shadow-[var(--shadow-border)] hover:bg-[var(--color-canvas)] rounded-full h-11 min-h-11 px-5 font-medium",
         "on-dark":
-          "bg-transparent !text-white shadow-[0_0_0_1px_oklch(1_0_0_/0.65)] hover:bg-white hover:!text-[var(--color-ink)] rounded-[7px] h-11 min-h-11 px-[1.15rem] font-semibold",
+          "bg-transparent !text-white shadow-[0_0_0_1px_oklch(1_0_0_/0.65)] hover:bg-white hover:!text-[var(--color-ink)] rounded-full h-11 min-h-11 px-5 font-medium",
       },
       size: {
         default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-8",
+          "h-11 gap-1.5 px-5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        xs: "h-8 gap-1 rounded-full px-3 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-9 gap-1 rounded-full px-4 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-12 gap-1.5 px-6 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        icon: "size-8 rounded-full",
         "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
+          "size-6 rounded-full in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+          "size-7 rounded-full in-data-[slot=button-group]:rounded-lg",
+        "icon-lg": "size-9 rounded-full",
       },
     },
     defaultVariants: {

@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { PageShell } from "@/components/page-shell";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function PrivacyPage() {
   return (
-    <article className="hh-page max-w-3xl">
+    <PageShell width="content" className="!block">
+      <article>
       <h1 className="hh-page-title">Privacy</h1>
       <p className="hh-page-lede">
         Hostel Hub is for students discovering hostels without creating an account.
@@ -27,9 +30,10 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p className="mt-10 text-sm text-[var(--muted-foreground)]">Last updated: September 2026</p>
-      <Link href="/discover" className="hh-btn hh-btn-primary mt-6">
+      <Link href="/discover" className={buttonVariants({ className: "mt-6" })}>
         Back to Discover
       </Link>
-    </article>
+      </article>
+    </PageShell>
   );
 }

@@ -5,21 +5,21 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-display: "Syne", "Helvetica Neue", sans-serif;
+  --font-display: var(--font-mono);
   --font-body: "Manrope", "Helvetica Neue", sans-serif;
-  --color-ink: #0b1220;
-  --color-canvas: #eef1f5;
+  --color-ink: #0a2618;
+  --color-canvas: #f0f6f2;
   --color-surface: #ffffff;
-  --color-pale-green: #e4eee8;
-  --color-pale-green-ink: #2f6b4f;
+  --color-pale-green: #e6f5ec;
+  --color-pale-green-ink: #065f46;
   --color-pale-red: #fdebec;
   --color-pale-red-ink: #9f2f2d;
   --color-pale-yellow: #f5f0e0;
   --color-pale-yellow-ink: #7a5c14;
-  --color-forest: #0b1220;
-  --color-clay: #0b1220;
-  --color-sand: #eef1f5;
-  --color-mist: #e4eee8;
+  --color-forest: #0a2618;
+  --color-clay: #0a2618;
+  --color-sand: #f0f6f2;
+  --color-mist: #e6f5ec;
   /* Taste skill MOTION 4: short rise / out-ease */
   --ease-hh: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-hh-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -143,7 +143,7 @@ svg {
 
 /* Shared display / page titles */
 .hh-display {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -151,7 +151,7 @@ svg {
 }
 
 .hh-page-title {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -171,7 +171,7 @@ svg {
 }
 
 .hh-section-title {
-  font-family: var(--font-display);
+  font-family: var(--font-mono);
   font-weight: 500;
   letter-spacing: -0.03em;
   font-size: clamp(1.125rem, 2.5vw, 1.25rem);
@@ -184,8 +184,8 @@ svg {
   justify-content: center;
   background:
     radial-gradient(ellipse 80% 60% at 30% 20%, color-mix(in srgb, var(--color-pale-green) 35%, transparent), transparent 55%),
-    linear-gradient(160deg, #1a2230 0%, #0b1220 55%, #151c28 100%);
-  color: rgba(226, 229, 228, 0.55);
+    linear-gradient(160deg, #10402b 0%, #0a2618 55%, #0d2f1f 100%);
+  color: rgba(231, 236, 233, 0.78);
   font-family: var(--font-display);
   font-weight: 500;
   letter-spacing: -0.03em;
@@ -297,8 +297,14 @@ svg {
 .hh-page {
   margin-inline: auto;
   width: 100%;
-  max-width: 64rem;
   padding: 1.25rem 1rem 3rem;
+}
+
+.hh-map-frame {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-border);
 }
 
 @media (min-width: 640px) {
@@ -311,9 +317,9 @@ svg {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  border-radius: 7px;
-  padding: 0.7rem 1.15rem;
+  min-height: 3rem;
+  border-radius: 9999px;
+  padding: 0.7rem 1.25rem;
   font-size: 0.875rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -423,7 +429,7 @@ svg {
   margin-top: 0.35rem;
   width: 100%;
   min-height: 2.75rem;
-  border-radius: 6px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--color-surface);
   padding: 0.55rem 0.75rem;
@@ -447,7 +453,7 @@ select.hh-field {
 .hh-panel {
   border: 1px solid var(--border);
   background: var(--color-surface);
-  border-radius: 8px;
+  border-radius: 14px;
   padding: 1.25rem 1.35rem;
 }
 
@@ -465,7 +471,7 @@ select.hh-field {
 
 .hh-surface {
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--color-surface);
   box-shadow: var(--shadow-border);
 }
@@ -483,6 +489,52 @@ select.hh-field {
   background: color-mix(in srgb, #fff 70%, var(--color-canvas));
 }
 
+.hh-row-photo {
+  width: 4.75rem;
+  height: 4.75rem;
+  flex-shrink: 0;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+@media (min-width: 640px) {
+  .hh-row-photo {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+}
+
+.hh-filters {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 0.75rem 0.85rem;
+}
+
+@media (min-width: 640px) {
+  .hh-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hh-filters {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.hh-map-sticky {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .hh-map-sticky {
+    position: sticky;
+    top: 5.5rem;
+  }
+}
+
 /* Elevated chrome (sticky header / mobile dock) — soft depth, not heavy shadow */
 .hh-elevate {
   box-shadow: var(--shadow-border);
@@ -497,7 +549,7 @@ select.hh-field {
   align-items: center;
   justify-content: center;
   min-height: 2.5rem;
-  border-radius: 6px;
+  border-radius: 9999px;
   border: none;
   background: var(--color-surface);
   box-shadow: var(--shadow-border);
@@ -528,7 +580,7 @@ select.hh-field {
 
 .hh-seg[aria-pressed="true"]:hover,
 .hh-seg-active:hover {
-  background: #333;
+  background: #123824;
 }
 
 .hh-chip {
@@ -536,7 +588,7 @@ select.hh-field {
   align-items: center;
   justify-content: center;
   min-height: 2.25rem;
-  border-radius: 6px;
+  border-radius: 9999px;
   border: none;
   background: var(--color-pale-green);
   box-shadow: var(--shadow-border);
@@ -580,18 +632,60 @@ select.hh-field {
   border: 1px solid color-mix(in srgb, var(--color-pale-red-ink) 25%, transparent);
   background: var(--color-pale-red);
   color: var(--color-pale-red-ink);
-  border-radius: 8px;
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+}
+
+.hh-success {
+  border: 1px solid color-mix(in srgb, var(--color-pale-green-ink) 22%, transparent);
+  background: var(--color-pale-green);
+  color: var(--color-pale-green-ink);
+  border-radius: 12px;
   padding: 0.75rem 1rem;
   font-size: 0.875rem;
 }
 
 .hh-empty {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--color-surface);
   padding: 1.25rem;
   font-size: 0.875rem;
   color: var(--muted-foreground);
+}
+
+/* Loading skeletons — quiet pulse over canvas. Never animate under reduced motion. */
+.hh-skeleton {
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--color-ink) 7%, var(--color-surface));
+  animation: hh-skeleton-pulse 1.6s var(--ease-hh) infinite alternate;
+}
+
+.hh-skeleton-row {
+  border-bottom: 1px solid var(--border);
+  padding: 1rem 0.1rem;
+}
+
+.hh-skeleton-row .hh-skeleton {
+  height: 0.9rem;
+  max-width: 70%;
+}
+
+@keyframes hh-skeleton-pulse {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-skeleton {
+    animation: none;
+    opacity: 0.8;
+  }
 }
 
 .leaflet-container {
@@ -607,6 +701,19 @@ select.hh-field {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+.leaflet-popup-content a {
+  color: var(--color-pale-green-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 /* Quiet scroll-entry (Reveal). Motionsites-style opacity + rise, no blur. */
@@ -776,7 +883,7 @@ select.hh-field {
 
 @theme inline {
   --font-sans: var(--font-body);
-  --font-heading: var(--font-display);
+  --font-heading: var(--font-mono);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -801,24 +908,24 @@ select.hh-field {
 }
 
 :root {
-  --background: #eef1f5;
-  --foreground: #0b1220;
+  --background: #f0f6f2;
+  --foreground: #0a2618;
   --card: #ffffff;
-  --card-foreground: #0b1220;
+  --card-foreground: #0a2618;
   --popover: #ffffff;
-  --popover-foreground: #0b1220;
-  --primary: #0b1220;
+  --popover-foreground: #0a2618;
+  --primary: #0a2618;
   --primary-foreground: #ffffff;
   --secondary: #ffffff;
-  --secondary-foreground: #0b1220;
-  --muted: #e4e9ef;
-  --muted-foreground: #5c6673;
-  --accent: #e4eee8;
-  --accent-foreground: #0b1220;
+  --secondary-foreground: #0a2618;
+  --muted: #e4f0e8;
+  --muted-foreground: #476355;
+  --accent: #e6f5ec;
+  --accent-foreground: #0a2618;
   --destructive: #9f2f2d;
-  --border: #d8dee6;
-  --input: #d8dee6;
-  --ring: #0b1220;
+  --border: #d6e3da;
+  --input: #d6e3da;
+  --ring: #059669;
   --radius: 0.3125rem;
 }
 

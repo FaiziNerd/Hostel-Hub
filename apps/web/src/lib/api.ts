@@ -1,10 +1,18 @@
-import { clearAuthSession, getAccessToken, setAuthSession, type AuthOwner, type AuthSession } from "./auth";
+import {
+  clearAuthSession,
+  getAccessToken,
+  getAuthSession,
+  setAuthSession,
+  type AuthOwner,
+  type AuthSession,
+} from "./auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 
 /** Resolve relative `/uploads/...` paths against the API origin. */
 export function mediaUrl(url: string | null | undefined): string | null {
   if (!url) return null;
+  if (/unsplash\.com|picsum\.photos|placehold\.co|loremflickr/i.test(url)) return null;
   if (/^https?:\/\//i.test(url)) return url;
   const origin = API_URL.replace(/\/api\/v1\/?$/, "");
   return `${origin}${url.startsWith("/") ? url : `/${url}`}`;
@@ -16,7 +24,41 @@ export type ApiSuccess<T> = {
   meta?: Record<string, unknown>;
 };
 
-async function request<T>(path: string, init?: RequestInit & { auth?: boolean }): Promise<T> {
+let refreshPromise: Promise<AuthSession> | null = null;
+
+async function refreshSession(): Promise<AuthSession> {
+  const session = getAuthSession();
+  if (!session?.refreshToken) throw new Error("Not signed in");
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_URL}/auth/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refreshToken: session.refreshToken }),
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        const json = (await res.json()) as {
+          success?: boolean;
+          data?: AuthSession;
+          error?: { message?: string };
+        };
+        if (!res.ok || !json.data) {
+          throw new Error(json.error?.message ?? "Session expired");
+        }
+        setAuthSession(json.data);
+        return json.data;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
+async function request<T>(
+  path: string,
+  init?: RequestInit & { auth?: boolean; retried?: boolean },
+): Promise<T> {
   const headers: Record<string, string> = {
     ...(init?.headers as Record<string, string> | undefined),
   };
@@ -51,7 +93,17 @@ async function request<T>(path: string, init?: RequestInit & { auth?: boolean })
   }
 
   if (!res.ok || json.success === false) {
-    if (res.status === 401 && init?.auth) clearAuthSession();
+    if (res.status === 401 && init?.auth && !init.retried) {
+      try {
+        const session = await refreshSession();
+        return request<T>(path, { ...init, retried: true, headers: {
+          ...(init.headers as Record<string, string> | undefined),
+          Authorization: `Bearer ${session.accessToken}`,
+        } });
+      } catch {
+        clearAuthSession();
+      }
+    }
     if (res.status === 429) {
       throw new Error("Too many requests — wait a moment and try again");
     }
@@ -78,6 +130,7 @@ export type HostelCard = {
   totalReviews: number;
   genderPolicy: string;
   isVerified: boolean;
+  isFeatured?: boolean;
   citySlug: string;
   image: string | null;
   coordinates: { lat: number; lng: number };
@@ -133,6 +186,15 @@ export type OwnerHostelDetail = {
   areaId: number | null;
   amenityIds: number[];
   universityIds: number[];
+  images: HostelImage[];
+};
+
+export type HostelImage = {
+  id: number;
+  url: string;
+  altText: string | null;
+  isPrimary: boolean;
+  orderIndex: number;
 };
 
 export type AdminHostel = {
@@ -144,6 +206,7 @@ export type AdminHostel = {
   genderPolicy: string;
   isVerified: boolean;
   isActive: boolean;
+  isFeatured: boolean;
   city: { id: number; name: string; slug: string };
   owner: { id: number; name: string; phone: string; email: string };
   imageCount: number;
@@ -158,6 +221,17 @@ export type AdminReport = {
   status: string;
   createdAt: string;
   hostel: { id: number; name: string; cityId: number; isActive: boolean };
+};
+
+export type AdminReview = {
+  id: number;
+  rating: number;
+  comment: string | null;
+  authorName: string;
+  authorEmail: string;
+  isApproved: boolean;
+  createdAt: string;
+  hostel: { id: number; name: string; cityId: number };
 };
 
 export type AdminModerator = {
@@ -186,7 +260,10 @@ export const api = {
     request<Array<{ id: number; name: string; iconKey: string | null }>>("/locations/amenities"),
   nearby: (params: URLSearchParams) => request<HostelCard[]>(`/hostels/nearby?${params}`),
   search: (params: URLSearchParams) => request<HostelCard[]>(`/hostels?${params}`),
-  hostel: (id: number) => request<HostelDetail>(`/hostels/${id}`),
+  hostel: (id: number) =>
+    request<HostelDetail>(`/hostels/${id}`, {
+      headers: { "x-session-id": getSessionId() },
+    }),
   inquiry: (id: number, body: { channel: string; sessionId: string }) =>
     request<{ id: number }>(`/hostels/${id}/inquiries`, {
       method: "POST",
@@ -194,6 +271,14 @@ export const api = {
     }),
   report: (id: number, body: { reason: string; note?: string; sessionId: string }) =>
     request<{ id: number }>(`/hostels/${id}/reports`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  review: (
+    id: number,
+    body: { rating: number; comment?: string; authorName: string; authorEmail: string },
+  ) =>
+    request<{ id: number; rating: number }>(`/hostels/${id}/reviews`, {
       method: "POST",
       body: JSON.stringify(body),
     }),
@@ -228,25 +313,75 @@ export const api = {
       auth: true,
     }),
 
-  uploadHostelImage: (id: number, file: File) => {
+  uploadHostelImages: (id: number, files: File[], altText?: string) => {
     const form = new FormData();
-    form.append("image", file);
-    return request<{ id: number; imageUrl: string }>(`/owner/hostels/${id}/images`, {
+    files.forEach((file) => form.append("images", file));
+    if (altText) form.append("altText", altText);
+    return request<HostelImage[]>(`/owner/hostels/${id}/images`, {
       method: "POST",
       body: form,
       auth: true,
     });
   },
 
+  uploadHostelImage: async (id: number, file: File) => {
+    const images = await api.uploadHostelImages(id, [file]);
+    return images.find((image) => image.url.includes(file.name)) ?? images.at(-1)!;
+  },
+
+  hostelImages: (id: number) =>
+    request<HostelImage[]>(`/owner/hostels/${id}/images`, { auth: true }),
+
+  reorderHostelImages: (id: number, imageIds: number[]) =>
+    request<HostelImage[]>(`/owner/hostels/${id}/images/reorder`, {
+      method: "PATCH",
+      body: JSON.stringify({ imageIds }),
+      auth: true,
+    }),
+
+  setPrimaryHostelImage: (id: number, imageId: number) =>
+    request<HostelImage[]>(`/owner/hostels/${id}/images/${imageId}/primary`, {
+      method: "POST",
+      body: JSON.stringify({}),
+      auth: true,
+    }),
+
+  updateHostelImage: (id: number, imageId: number, altText: string | null) =>
+    request<HostelImage[]>(`/owner/hostels/${id}/images/${imageId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ altText }),
+      auth: true,
+    }),
+
+  deleteHostelImage: (id: number, imageId: number) =>
+    request<HostelImage[]>(`/owner/hostels/${id}/images/${imageId}`, {
+      method: "DELETE",
+      auth: true,
+    }),
+
   adminHostels: (params?: URLSearchParams) =>
     request<AdminHostel[]>(`/admin/hostels${params ? `?${params}` : ""}`, { auth: true }),
 
   adminReports: () => request<AdminReport[]>("/admin/reports", { auth: true }),
+  adminReviews: () => request<AdminReview[]>("/admin/reviews", { auth: true }),
+  moderateReview: (id: number, isApproved: boolean) =>
+    request<{ id: number; isApproved: boolean }>(`/admin/reviews/${id}/moderate`, {
+      method: "POST",
+      body: JSON.stringify({ isApproved }),
+      auth: true,
+    }),
 
   verifyHostel: (id: number, verified: boolean) =>
     request<{ id: number; isVerified: boolean }>(`/admin/hostels/${id}/verify`, {
       method: "POST",
       body: JSON.stringify({ verified }),
+      auth: true,
+    }),
+
+  featureHostel: (id: number, featured: boolean) =>
+    request<{ id: number; isFeatured: boolean }>(`/admin/hostels/${id}/feature`, {
+      method: "POST",
+      body: JSON.stringify({ featured }),
       auth: true,
     }),
 
@@ -276,10 +411,14 @@ export const api = {
 export function getSessionId() {
   if (typeof window === "undefined") return "server";
   const key = "hh_session";
-  let id = localStorage.getItem(key);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(key, id);
+  try {
+    let id = localStorage.getItem(key);
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem(key, id);
+    }
+    return id;
+  } catch {
+    return "server";
   }
-  return id;
 }

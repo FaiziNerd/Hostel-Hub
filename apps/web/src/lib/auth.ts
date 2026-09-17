@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export type AuthOwner = {
   id: number;
@@ -51,31 +51,22 @@ export function getAccessToken(): string | null {
   return getAuthSession()?.accessToken ?? null;
 }
 
-function subscribe(onStoreChange: () => void) {
-  window.addEventListener(EVENT, onStoreChange);
-  window.addEventListener("storage", onStoreChange);
-  return () => {
-    window.removeEventListener(EVENT, onStoreChange);
-    window.removeEventListener("storage", onStoreChange);
-  };
-}
-
-function getSnapshot(): string | null {
-  return localStorage.getItem(KEY);
-}
-
-function getServerSnapshot(): string | null {
-  return null;
-}
-
 export function useAuthSession(): AuthSession | null {
-  const raw = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AuthSession;
-  } catch {
-    return null;
-  }
+  const [session, setSession] = useState<AuthSession | null>(null);
+
+  useEffect(() => {
+    const read = () => setSession(getAuthSession());
+    const timer = window.setTimeout(read, 0);
+    window.addEventListener(EVENT, read);
+    window.addEventListener("storage", read);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(EVENT, read);
+      window.removeEventListener("storage", read);
+    };
+  }, []);
+
+  return session;
 }
 
 export function useAuthOwner(): AuthOwner | null {

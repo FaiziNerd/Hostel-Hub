@@ -5,6 +5,7 @@ import { formatNumber, formatPkrBed } from "@/lib/format";
 import { serverApi, type CitySeo } from "@/lib/server-api";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PageShell } from "@/components/page-shell";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -67,7 +68,7 @@ export default async function CityPage({ params }: Props) {
       : `/discover?city=${encodeURIComponent(slug)}`;
 
   return (
-    <div className="hh-page max-w-3xl">
+    <PageShell width="content">
       <p className="hh-tag">{city.province}</p>
       <h1 className="hh-page-title mt-3">{city.name}</h1>
       <p className="hh-page-lede">
@@ -214,6 +215,6 @@ export default async function CityPage({ params }: Props) {
           </Link>
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }

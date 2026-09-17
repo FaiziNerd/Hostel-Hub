@@ -7,9 +7,12 @@ import {
   type AdminHostel,
   type AdminModerator,
   type AdminReport,
+  type AdminReview,
   type City,
 } from "@/lib/api";
 import { clearAuthSession, useAuthOwner } from "@/lib/auth";
+import { formatDateTime } from "@/lib/format";
+import { PageShell } from "@/components/page-shell";
 
 export default function AdminPage() {
   const sessionOwner = useAuthOwner();
@@ -24,6 +27,7 @@ export default function AdminPage() {
 
   const [hostels, setHostels] = useState<AdminHostel[]>([]);
   const [reports, setReports] = useState<AdminReport[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [filter, setFilter] = useState<"all" | "unverified" | "inactive">("unverified");
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -43,13 +47,15 @@ export default function AdminPage() {
         const params = new URLSearchParams();
         if (filter === "unverified") params.set("verified", "false");
         if (filter === "inactive") params.set("active", "false");
-        const [hostelList, reportList] = await Promise.all([
+        const [hostelList, reportList, reviewList] = await Promise.all([
           api.adminHostels(params),
           api.adminReports(),
+          api.adminReviews(),
         ]);
         if (cancelled) return;
-        setHostels(hostelList);
-        setReports(reportList);
+        setHostels(Array.isArray(hostelList) ? hostelList : []);
+        setReports(Array.isArray(reportList) ? reportList : []);
+        setReviews(Array.isArray(reviewList) ? reviewList : []);
         setError(null);
       } catch (e) {
         if (cancelled) return;
@@ -74,8 +80,8 @@ export default function AdminPage() {
           api.cities({ includePlanned: true }),
         ]);
         if (cancelled) return;
-        setModerators(mods);
-        setModCities(cities);
+        setModerators(Array.isArray(mods) ? mods : []);
+        setModCities(Array.isArray(cities) ? cities : []);
         setModError(null);
       } catch (e) {
         if (cancelled) return;
@@ -157,6 +163,7 @@ export default function AdminPage() {
     clearAuthSession();
     setHostels([]);
     setReports([]);
+    setReviews([]);
     setModerators([]);
   }
 
@@ -178,6 +185,22 @@ export default function AdminPage() {
       );
     } catch (e) {
       setError(e instanceof Error ? e.message : "Verify failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function toggleFeature(h: AdminHostel) {
+    if (busyId != null) return;
+    setBusyId(h.id);
+    setError(null);
+    try {
+      await api.featureHostel(h.id, !h.isFeatured);
+      setHostels((list) =>
+        list.map((item) => (item.id === h.id ? { ...item, isFeatured: !h.isFeatured } : item)),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Feature update failed");
     } finally {
       setBusyId(null);
     }
@@ -207,13 +230,26 @@ export default function AdminPage() {
     }
   }
 
+  async function moderateReview(id: number, isApproved: boolean) {
+    if (busyId != null) return;
+    setBusyId(id);
+    try {
+      await api.moderateReview(id, isApproved);
+      setReviews((items) => items.map((item) => item.id === id ? { ...item, isApproved } : item));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Review moderation failed");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   if (!staff) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
+      <PageShell width="auth">
         <h1 className="hh-page-title">Admin</h1>
         <p className="hh-page-lede">Verify listings and handle student reports.</p>
         {nonStaffSignedIn && sessionOwner && (
-          <p className="mt-3 text-sm text-red-700">
+          <p className="hh-error mt-3">
             Signed in as {sessionOwner.email}, but this account is not an admin or moderator. Sign
             in with a staff account.
           </p>
@@ -238,7 +274,11 @@ export default function AdminPage() {
               className="hh-field"
             />
           </label>
-          {authError && <p className="text-sm text-red-700">{authError}</p>}
+          {authError && (
+            <p className="hh-error" role="alert">
+              {authError}
+            </p>
+          )}
           <button
             type="submit"
             disabled={authBusy}
@@ -247,12 +287,12 @@ export default function AdminPage() {
             {authBusy ? "Signing in…" : "Sign in"}
           </button>
         </form>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
+    <PageShell width="wide">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="hh-page-title">Moderation queue</h1>
@@ -270,8 +310,16 @@ export default function AdminPage() {
         </div>
       </div>
 
-      {error && <p className="mt-4 hh-error">{error}</p>}
-      {modError && <p className="mt-4 hh-error">{modError}</p>}
+      {error && (
+        <p className="mt-4 hh-error" role="alert">
+          {error}
+        </p>
+      )}
+      {modError && (
+        <p className="mt-4 hh-error" role="alert">
+          {modError}
+        </p>
+      )}
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -287,8 +335,9 @@ export default function AdminPage() {
               <button
                 key={value}
                 type="button"
+                aria-pressed={filter === value}
                 onClick={() => setFilter(value)}
-                className={`rounded-lg px-3 py-1.5 ${filter === value ? "bg-[var(--primary)] text-white" : "bg-white/70"}`}
+                className="hh-seg"
               >
                 {label}
               </button>
@@ -303,7 +352,7 @@ export default function AdminPage() {
           {hostels.map((h) => (
             <div
               key={h.id}
-              className="flex flex-wrap items-start justify-between gap-3 border-b border-black/10 py-3"
+              className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] py-3"
             >
               <div>
                 <Link href={`/hostels/${h.id}`} className="font-medium tracking-[-0.02em] hover:text-[var(--muted-foreground)]">
@@ -328,9 +377,17 @@ export default function AdminPage() {
                   type="button"
                   disabled={busyId === h.id}
                   onClick={() => void toggleVerify(h)}
-                  className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+                  className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                 >
                   {h.isVerified ? "Unverify" : "Verify"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === h.id}
+                  onClick={() => void toggleFeature(h)}
+                  className="hh-btn hh-btn-ghost !min-h-9 !px-3"
+                >
+                  {h.isFeatured ? "Unfeature" : "Feature"}
                 </button>
               </div>
             </div>
@@ -345,7 +402,7 @@ export default function AdminPage() {
             <p className="hh-empty">No open reports.</p>
           )}
           {reports.map((r) => (
-            <div key={r.id} className="border-b border-black/10 py-3">
+            <div key={r.id} className="border-b border-[var(--border)] py-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-medium tracking-[-0.02em]">
@@ -355,8 +412,8 @@ export default function AdminPage() {
                     · {r.reason}
                   </p>
                   {r.note && <p className="mt-1 text-sm text-[var(--muted-foreground)]">{r.note}</p>}
-                  <p className="mt-1 text-xs text-black/50">
-                    {new Date(r.createdAt).toLocaleString()} · listing{" "}
+                  <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+                    {formatDateTime(r.createdAt)} · listing{" "}
                     {r.hostel.isActive ? "active" : "hidden"}
                   </p>
                 </div>
@@ -365,7 +422,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "dismissed")}
-                    className="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-black/10 disabled:opacity-60"
+className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
                   >
                     Dismiss
                   </button>
@@ -373,7 +430,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved")}
-                    className="rounded-lg bg-[var(--primary)] px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Resolve
                   </button>
@@ -381,7 +438,7 @@ export default function AdminPage() {
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved", true)}
-                    className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+                    className="rounded-full bg-red-700 px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Unpublish
                   </button>
@@ -392,8 +449,43 @@ export default function AdminPage() {
         </div>
       </section>
 
+      <section className="mt-10">
+        <h2 className="hh-section-title text-xl">Reviews</h2>
+        <div className="mt-3 space-y-2">
+          {reviews.length === 0 && <p className="hh-empty">No reviews yet.</p>}
+          {reviews.map((review) => (
+            <div key={review.id} className="border-b border-[var(--border)] py-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="max-w-2xl">
+                  <p className="font-medium">{review.rating}/5 for{" "}
+                    <Link href={`/hostels/${review.hostel.id}`}>{review.hostel.name}</Link>
+                  </p>
+                  <p className="text-sm text-[var(--muted-foreground)]">
+                    {review.authorName} · {formatDateTime(review.createdAt)}
+                  </p>
+                  {review.comment && <p className="mt-2 text-sm">{review.comment}</p>}
+                </div>
+                <div className="flex gap-2">
+                  <span className={`hh-tag ${review.isApproved ? "" : "hh-tag-warn"}`}>
+                    {review.isApproved ? "Visible" : "Hidden"}
+                  </span>
+                  <button
+                    type="button"
+                    className="hh-btn hh-btn-ghost !min-h-9 !px-3"
+                    disabled={busyId === review.id}
+                    onClick={() => void moderateReview(review.id, !review.isApproved)}
+                  >
+                    {review.isApproved ? "Hide" : "Approve"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {isAdmin && (
-        <section className="mt-10 border-t border-black/10 pt-8">
+        <section className="mt-10 border-t border-[var(--border)] pt-8">
           <h2 className="hh-section-title text-xl">City moderators</h2>
           <p className="mt-1 text-sm text-[var(--muted-foreground)]">
             Moderators can verify listings and handle reports only in the cities assigned here.
@@ -422,7 +514,7 @@ export default function AdminPage() {
                   return (
                     <label
                       key={c.id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${checked ? "border-black/40 bg-white" : "border-black/10 bg-white/60"}`}
+                      className={`flex cursor-pointer items-center gap-2 rounded-full border px-3.5 py-2 text-sm ${checked ? "border-emerald-900/30 bg-white" : "border-[var(--border)] bg-white/60"}`}
                     >
                       <input
                         type="checkbox"
@@ -455,7 +547,7 @@ export default function AdminPage() {
             {moderators.map((m) => (
               <div
                 key={m.ownerId}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-black/10 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] py-3"
               >
                 <div>
                   <p className="font-medium tracking-[-0.02em]">
@@ -471,7 +563,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={modBusy}
                   onClick={() => void removeModerator(m.ownerId)}
-                  className="rounded-lg bg-white px-3 py-1.5 text-sm ring-1 ring-black/10 disabled:opacity-60"
+                  className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
                 >
                   Remove
                 </button>
@@ -480,6 +572,6 @@ export default function AdminPage() {
           </div>
         </section>
       )}
-    </div>
+    </PageShell>
   );
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { MapPinned, Phone, ShieldCheck, CircleOff, ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/reveal";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const facts = [
   { icon: MapPinned, value: "Islamabad", label: "Live beta city", tint: "emerald" },
@@ -51,7 +53,7 @@ const shell = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh bg-[#f0f6f2] text-[#0a2618]">
+    <div className="min-h-dvh bg-[var(--color-canvas)] text-[var(--color-ink)]">
       <section className="relative flex min-h-dvh flex-col overflow-hidden">
         <div className="hh-hero-canvas" aria-hidden />
 
@@ -59,7 +61,7 @@ export default function HomePage() {
           className={`${shell} relative z-10 flex flex-1 flex-col items-center justify-center pb-16 pt-24 text-center sm:pb-20 sm:pt-28`}
         >
           <Reveal variant="hero" className="flex w-full justify-center">
-            <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-emerald-300/80 bg-white/90 px-3.5 py-1.5 text-xs font-medium tracking-[-0.01em] text-[#0a2618] shadow-xs backdrop-blur-md">
+            <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border)] bg-white/90 px-3.5 py-1.5 text-xs font-medium tracking-[-0.01em] text-[var(--color-ink)] shadow-[var(--shadow-border)] backdrop-blur-md">
               <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
                 Live
               </span>
@@ -68,7 +70,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal variant="hero" index={1} className="flex w-full justify-center">
-            <h1 className="mt-6 font-[family-name:var(--font-mono)] text-[clamp(2.75rem,8.5vw,5.25rem)] font-medium leading-[0.96] tracking-[-0.05em] text-[#0a2618]">
+            <h1 className="mt-6 font-[family-name:var(--font-mono)] text-[clamp(2.75rem,8.5vw,5.25rem)] font-medium leading-[0.96] tracking-[-0.05em] text-[var(--color-ink)]">
               Hostel{" "}
               <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 bg-clip-text text-transparent">
                 Hub
@@ -77,7 +79,7 @@ export default function HomePage() {
           </Reveal>
 
           <Reveal variant="hero" index={2} className="flex w-full justify-center">
-            <p className="mx-auto mt-4 max-w-[42ch] text-sm leading-relaxed text-[#2e473b] sm:text-base">
+            <p className="mx-auto mt-4 max-w-[42ch] text-sm leading-relaxed text-[var(--muted-foreground)] sm:text-base">
               Student hostels in Islamabad on a map. No signup. Call or WhatsApp the owner directly.
             </p>
           </Reveal>
@@ -85,7 +87,7 @@ export default function HomePage() {
           <Reveal variant="hero" index={3} className="flex w-full justify-center">
             <Link
               href="/discover"
-              className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-[#0a2618] px-8 text-sm font-medium tracking-[-0.02em] text-white shadow-[0_4px_20px_rgba(16,185,129,0.24)] transition-[transform,filter,box-shadow] duration-150 hover:bg-[#123824] hover:shadow-[0_6px_24px_rgba(16,185,129,0.32)] active:scale-[0.98]"
+              className={cn(buttonVariants({ size: "lg" }), "mt-8 px-8 shadow-[0_4px_20px_rgba(16,185,129,0.24)]")}
             >
               Open Discover
             </Link>
@@ -155,7 +157,7 @@ export default function HomePage() {
 
               return (
                 <Reveal key={fact.label} index={i} className="w-full">
-                  <li className="group flex h-full flex-col items-center rounded-2xl border border-emerald-900/10 bg-white/90 p-5 text-center shadow-[0_4px_16px_rgba(16,185,129,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-[0_8px_24px_rgba(16,185,129,0.12)]">
+                  <li className="group flex h-full flex-col items-start rounded-2xl border border-emerald-900/10 bg-white/90 p-5 text-left shadow-[0_4px_16px_rgba(16,185,129,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-[0_8px_24px_rgba(16,185,129,0.12)]">
                     <div
                       className={`flex size-10 items-center justify-center rounded-full border ${tintClasses}`}
                     >
@@ -178,7 +180,7 @@ export default function HomePage() {
       {/* Student Guide Section: Soft Eucalyptus Flow */}
       <section className="hh-section-student relative border-t border-emerald-900/10">
         <div className={`${shell} py-20 sm:py-28`}>
-          <Reveal className="flex w-full flex-col items-center text-center">
+          <Reveal className="w-full max-w-3xl">
             <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-900">
               Student Guide
             </span>
@@ -190,22 +192,24 @@ export default function HomePage() {
             </p>
           </Reveal>
 
-          <ol className="mx-auto mt-16 w-full max-w-3xl">
+          <ol className="mt-16 w-full max-w-3xl">
             {studentSteps.map((step, i) => (
               <Reveal key={step.title} index={i} className="w-full">
-                <li className="grid grid-cols-[3rem_1fr] items-start gap-x-4 gap-y-2 border-t border-emerald-900/10 py-8 sm:grid-cols-[4rem_11rem_1fr] sm:gap-x-8">
+                <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-4 border-t border-emerald-900/10 py-8">
                   <span
-                    className="flex size-9 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100/80 font-[family-name:var(--font-mono)] text-sm font-semibold text-emerald-900"
+                    className="mt-0.5 flex size-9 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100/80 font-[family-name:var(--font-mono)] text-sm font-semibold text-emerald-900"
                     aria-hidden
                   >
                     {String(i + 1).padStart(2, "0")}
                   </span>
-                  <p className="font-medium leading-snug tracking-[-0.02em] text-[#0a2618]">
-                    {step.title}
-                  </p>
-                  <p className="col-start-2 max-w-[48ch] text-sm leading-relaxed text-[#2e473b] sm:col-start-3 sm:text-base">
-                    {step.body}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="font-medium leading-snug tracking-[-0.02em] text-[#0a2618]">
+                      {step.title}
+                    </p>
+                    <p className="mt-1.5 max-w-[48ch] text-sm leading-relaxed text-[#2e473b] sm:text-base">
+                      {step.body}
+                    </p>
+                  </div>
                 </li>
               </Reveal>
             ))}

@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { api, getSessionId, mediaUrl, type HostelDetail } from "@/lib/api";
+import { PageShell } from "@/components/page-shell";
+import { formatPkr } from "@/lib/format";
 
 function waLink(phone: string, hostelName: string) {
   const digits = phone.replace(/\D/g, "");
@@ -20,13 +22,17 @@ export default function HostelDetailPage() {
   const [reportOpen, setReportOpen] = useState(false);
   const [reportReason, setReportReason] = useState("fake");
   const [toast, setToast] = useState<string | null>(null);
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewMessage, setReviewMessage] = useState<string | null>(null);
+
+  const hostelId = Number(params.id);
+  const hasValidId = Number.isInteger(hostelId) && hostelId > 0;
 
   useEffect(() => {
-    const id = Number(params.id);
-    if (!id) return;
+    if (!hasValidId) return;
     let cancelled = false;
     api
-      .hostel(id)
+      .hostel(hostelId)
       .then((data) => {
         if (!cancelled) setHostel(data);
       })
@@ -36,7 +42,7 @@ export default function HostelDetailPage() {
     return () => {
       cancelled = true;
     };
-  }, [params.id]);
+  }, [hostelId, hasValidId]);
 
   async function track(channel: "call" | "whatsapp") {
     if (!hostel) return;
@@ -61,10 +67,37 @@ export default function HostelDetailPage() {
     }
   }
 
-  if (error) {
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!hostel || reviewBusy) return;
+    setReviewBusy(true);
+    setReviewMessage(null);
+    // Hold the form node: React nulls `currentTarget` once this handler awaits.
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    try {
+      await api.review(hostel.id, {
+        rating: Number(data.get("rating")),
+        authorName: String(data.get("authorName") ?? ""),
+        authorEmail: String(data.get("authorEmail") ?? ""),
+        comment: String(data.get("comment") ?? "") || undefined,
+      });
+      setHostel(await api.hostel(hostel.id));
+      form.reset();
+      setReviewMessage("Review published. Thanks for sharing your experience.");
+    } catch (e) {
+      setReviewMessage(e instanceof Error ? e.message : "Review could not be submitted");
+    } finally {
+      setReviewBusy(false);
+    }
+  }
+
+  const shownError = hasValidId ? error : "That hostel link is not valid.";
+
+  if (shownError) {
     return (
-      <div className="hh-page max-w-3xl">
-        <p className="hh-error">{error}</p>
+      <div className="hh-page max-w-6xl">
+        <p className="hh-error" role="alert">{shownError}</p>
         <Link href="/discover" className="hh-btn hh-btn-primary mt-4">
           Back to Discover
         </Link>
@@ -72,7 +105,23 @@ export default function HostelDetailPage() {
     );
   }
   if (!hostel) {
-    return <p className="hh-page max-w-3xl text-[var(--muted-foreground)]">Loading hostel…</p>;
+    return (
+      <div className="hh-page max-w-6xl" aria-busy="true" aria-live="polite">
+        <span className="sr-only">Loading hostel…</span>
+        <div className="mt-0 flex items-start justify-between gap-3">
+          <div className="hh-skeleton h-7 w-3/4" />
+          <div className="hh-skeleton h-5 w-20 shrink-0" />
+        </div>
+        <div className="mt-2 hh-skeleton h-4 w-1/2" />
+        <div className="mt-8 grid grid-cols-3 gap-4 border-y border-[var(--border)] py-5">
+          <div className="hh-skeleton h-4 w-16" />
+          <div className="hh-skeleton h-4 w-16" />
+          <div className="hh-skeleton h-4 w-16" />
+        </div>
+        <div className="mt-5 hh-skeleton h-4 w-2/3" />
+        <div className="mt-5 hh-skeleton h-4 w-1/2" />
+      </div>
+    );
   }
 
   const whatsapp = hostel.whatsapp ?? hostel.phone;
@@ -80,7 +129,7 @@ export default function HostelDetailPage() {
   const photo = mediaUrl(hostel.images[0]?.url ?? hostel.image);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 pb-28 sm:py-10 sm:pb-12">
+    <PageShell width="content" className="pb-28 sm:pb-12">
       {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -90,11 +139,7 @@ export default function HostelDetailPage() {
           loading="eager"
           decoding="async"
         />
-      ) : (
-        <div className="hh-photo-fallback h-52 w-full sm:h-72" aria-hidden>
-          No photo yet
-        </div>
-      )}
+      ) : null}
 
       <div className="mt-6 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
@@ -117,7 +162,7 @@ export default function HostelDetailPage() {
       <dl className="mt-8 grid grid-cols-3 gap-4 border-y border-[var(--border)] py-5 text-sm sm:text-base">
         <div>
           <dt className="text-[var(--muted-foreground)]">Price / bed</dt>
-          <dd className="mt-1 font-medium tracking-[-0.02em]">Rs {hostel.pricing.perBed.toLocaleString()}</dd>
+          <dd className="mt-1 font-medium tracking-[-0.02em]">{formatPkr(hostel.pricing.perBed)}</dd>
         </div>
         <div>
           <dt className="text-[var(--muted-foreground)]">Beds free</dt>
@@ -150,13 +195,15 @@ export default function HostelDetailPage() {
         >
           WhatsApp
         </a>
-        <button type="button" onClick={() => setReportOpen((v) => !v)} className="hh-btn hh-btn-ghost">
+        <button type="button" aria-expanded={reportOpen} aria-controls="report-panel" onClick={() => setReportOpen((v) => !v)} className="hh-btn hh-btn-ghost">
           Report listing
         </button>
       </div>
 
       <button
         type="button"
+        aria-expanded={reportOpen}
+        aria-controls="report-panel"
         onClick={() => setReportOpen((v) => !v)}
         className="mt-6 text-sm font-medium tracking-[-0.02em] underline underline-offset-2 sm:hidden"
       >
@@ -164,7 +211,7 @@ export default function HostelDetailPage() {
       </button>
 
       {reportOpen && (
-        <div className="hh-panel mt-4">
+        <div id="report-panel" className="hh-panel mt-4">
           <label className="text-sm font-medium tracking-[-0.02em]">
             Reason
             <select className="hh-field" value={reportReason} onChange={(e) => setReportReason(e.target.value)}>
@@ -181,12 +228,38 @@ export default function HostelDetailPage() {
         </div>
       )}
 
-      {toast && <p className="mt-4 text-sm text-[var(--color-pale-green-ink)]">{toast}</p>}
+      {toast && <p className="hh-success mt-4" role="status">{toast}</p>}
 
       <section className="mt-12">
         <h2 className="hh-section-title text-xl">
           Reviews
         </h2>
+        <form onSubmit={submitReview} className="hh-panel mt-4 grid gap-3 sm:grid-cols-2">
+          <label className="text-sm font-medium">
+            Your name
+            <input className="hh-field" name="authorName" minLength={2} required />
+          </label>
+          <label className="text-sm font-medium">
+            Email
+            <input className="hh-field" name="authorEmail" type="email" required />
+          </label>
+          <label className="text-sm font-medium">
+            Rating
+            <select className="hh-field" name="rating" defaultValue="5">
+              {[5, 4, 3, 2, 1].map((rating) => (
+                <option key={rating} value={rating}>{rating} / 5</option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium sm:col-span-2">
+            Comment
+            <textarea className="hh-field min-h-24 resize-y" name="comment" maxLength={2000} />
+          </label>
+          <button className="hh-btn hh-btn-primary sm:w-fit" type="submit" disabled={reviewBusy}>
+            {reviewBusy ? "Publishing…" : "Publish review"}
+          </button>
+          {reviewMessage && <p className="text-sm text-[var(--muted-foreground)] sm:col-span-2" role="status">{reviewMessage}</p>}
+        </form>
         <div className="mt-3 border-t border-[var(--border)]">
           {hostel.reviews.length === 0 && (
             <p className="hh-empty mt-4">No reviews yet.</p>
@@ -218,6 +291,6 @@ export default function HostelDetailPage() {
           </a>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -3,11 +3,13 @@
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { api, type City, type OwnerHostel } from "@/lib/api";
+import { api, type City, type HostelImage, type OwnerHostel } from "@/lib/api";
 import { clearAuthSession, useAuthOwner } from "@/lib/auth";
 import { formatNumber } from "@/lib/format";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PageShell } from "@/components/page-shell";
+import { HostelGalleryManager } from "@/components/hostel-gallery-manager";
 
 const MapPinPicker = dynamic(
   () => import("@/components/map-pin-picker").then((m) => m.MapPinPicker),
@@ -59,6 +61,7 @@ export default function OwnerPage() {
   const [createOk, setCreateOk] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [galleryImages, setGalleryImages] = useState<HostelImage[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editLoading, setEditLoading] = useState(false);
 
@@ -96,12 +99,14 @@ export default function OwnerPage() {
       }
 
       try {
-        const [cityList, amenityList] = await Promise.all([api.cities(), api.amenities()]);
+        const [cityListRaw, amenityListRaw] = await Promise.all([api.cities(), api.amenities()]);
         if (cancelled) return;
+        const cityList = Array.isArray(cityListRaw) ? cityListRaw : [];
+        const amenityList = Array.isArray(amenityListRaw) ? amenityListRaw : [];
         setCities(cityList);
         setAmenities(amenityList);
-        if (cityList.length) {
-          const first = cityList[0];
+        const first = cityList[0];
+        if (first) {
           setCityId((current) => (current === "" ? first.id : current));
           setForm((f) =>
             f.latitude
@@ -198,6 +203,7 @@ export default function OwnerPage() {
     setUniversityIds([]);
     setAreaId("");
     setPhotoFile(null);
+    setGalleryImages([]);
     setCreateError(null);
     setCreateOk(null);
   }
@@ -219,6 +225,7 @@ export default function OwnerPage() {
       setAreaId(detail.areaId ?? "");
       setAmenityIds(detail.amenityIds);
       setUniversityIds(detail.universityIds);
+      setGalleryImages(detail.images);
       setForm({
         name: detail.name,
         description: detail.description ?? "",
@@ -273,16 +280,15 @@ export default function OwnerPage() {
     try {
       if (isEditing && editingId != null) {
         const updated = await api.updateHostel(editingId, payload);
-        if (photoFile) await api.uploadHostelImage(updated.id, photoFile);
         setCreateOk(`Updated “${updated.name}”.`);
         setHostels(await api.ownerHostels());
         setPhotoFile(null);
       } else {
         const created = await api.createHostel({ ...payload, cityId });
         if (photoFile) await api.uploadHostelImage(created.id, photoFile);
-        setCreateOk(`Listed “${created.name}”. Pending verification.`);
-        resetForm(selectedCity?.center);
         setHostels(await api.ownerHostels());
+        await startEdit(created.id);
+        setCreateOk(`Listed “${created.name}”. Add 3–5 photos, then wait for verification.`);
       }
     } catch (err) {
       setCreateError(
@@ -302,7 +308,7 @@ export default function OwnerPage() {
 
   if (!activeOwner) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-8 sm:py-12">
+      <PageShell width="auth">
         <h1 className="hh-page-title">List your hostel</h1>
         <p className="hh-page-lede">
           Free listings for Islamabad owners. Students reach you by Call or WhatsApp.
@@ -353,12 +359,12 @@ export default function OwnerPage() {
         <p className="mt-4 text-sm text-[var(--muted-foreground)]">
           Demo owner: <code>owner@demo.hostelhub.local</code> / <code>DemoOwner123!</code>
         </p>
-      </div>
+      </PageShell>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-6 sm:py-10">
+    <PageShell width="dashboard">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="hh-page-title">Owner dashboard</h1>
@@ -389,11 +395,21 @@ export default function OwnerPage() {
 
       <section className="mt-8">
         <h2 className="hh-section-title text-xl">Your listings</h2>
-        {dashError && <p className="mt-2 hh-error">{dashError}</p>}
-        {loadingHostels && (
-          <p className="mt-2 text-sm text-[var(--muted-foreground)]" aria-live="polite">
-            Loading.
+        {dashError && (
+          <p className="mt-2 hh-error" role="alert">
+            {dashError}
           </p>
+        )}
+        {loadingHostels && (
+          <div className="mt-3 border-t border-[var(--border)]" aria-live="polite" aria-busy="true">
+            <span className="sr-only">Loading your listings…</span>
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="hh-skeleton-row !py-3">
+                <div className="hh-skeleton h-4 w-2/5" />
+                <div className="hh-skeleton mt-2 h-3 w-1/3" />
+              </div>
+            ))}
+          </div>
         )}
         <div className="mt-3 space-y-0 border-t border-[var(--border)]">
           {!loadingHostels && hostels.length === 0 && (
@@ -412,8 +428,8 @@ export default function OwnerPage() {
                   {h.name}
                 </Link>
                 <p className="hh-nums text-sm text-[var(--muted-foreground)]">
-                  {formatNumber(h.availableBeds)} beds · {formatNumber(h.views)} views ·{" "}
-                  {formatNumber(h.inquiries)} inquiries
+                  {formatNumber(h.availableBeds)} beds · {formatNumber(h.views)} views (90d) ·{" "}
+                  {formatNumber(h.inquiries)} inquiries (90d)
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs font-medium tracking-[-0.02em]">
@@ -641,15 +657,25 @@ export default function OwnerPage() {
             </div>
           </fieldset>
 
-          <label className="text-sm sm:col-span-2">
-            Photo (optional)
-            <input
-              type="file"
-              accept="image/*"
-              className="mt-1 block w-full text-sm"
-              onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+          {!isEditing && (
+            <label className="text-sm sm:col-span-2">
+              First photo (optional)
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hh-field"
+                onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
+              />
+            </label>
+          )}
+
+          {isEditing && editingId != null && (
+            <HostelGalleryManager
+              key={editingId}
+              hostelId={editingId}
+              initialImages={galleryImages}
             />
-          </label>
+          )}
 
           {createError && (
             <p className="hh-error sm:col-span-2" role="alert">
@@ -681,7 +707,7 @@ export default function OwnerPage() {
           </button>
         </form>
       </section>
-    </div>
+    </PageShell>
   );
 }
 
