@@ -63,6 +63,7 @@ Or use **Render** with `render.yaml` (same Dockerfile).
 2. **Root Directory:** `apps/web` (uses `apps/web/vercel.json`)
 3. Env:
    - `NEXT_PUBLIC_API_URL=https://<api-host>/api/v1`
+   - `NEXT_PUBLIC_SITE_URL=https://<web-host>`
    - `NEXT_PUBLIC_SENTRY_DSN=` (optional)
 4. Deploy
 
@@ -74,6 +75,15 @@ Then set API `CORS_ORIGIN` to the Vercel URL (comma-separated if preview + prod)
 2. Create a Sentry project (React/Next) → set `NEXT_PUBLIC_SENTRY_DSN` on Vercel
 
 No DSN = Sentry stays off (local default).
+
+Set Vercel `NEXT_PUBLIC_SITE_URL` to the production origin so sitemap/robots are absolute.
+
+Configs in repo (do not ship live until secrets exist):
+
+- `apps/web/vercel.json` — Next install/build from the monorepo root
+- `railway.toml` — API Dockerfile + `/health`
+- `render.yaml` — API Docker blueprint; secrets stay `sync: false`
+- `apps/api/Dockerfile` — migrate then `node dist/server.js`
 
 ## 6. Islamabad beta gate
 
@@ -93,3 +103,18 @@ npm run build -w @hostel-hub/shared
 npm run build -w @hostel-hub/api
 npm run start -w @hostel-hub/api
 ```
+
+## Analytics retention (90 days)
+
+Raw page views and inquiries are intentionally short-lived. Schedule this command daily (for
+example, `0 3 * * *` UTC) using a Railway cron service, Render cron job, or equivalent scheduler:
+
+```bash
+npm run analytics:purge -- --dry-run
+npm run analytics:purge
+```
+
+Set `ANALYTICS_RETENTION_DAYS=90` and provide the production `DATABASE_URL`. Always inspect the
+dry-run counts before enabling a new production schedule. The live command irreversibly deletes
+only pageviews and inquiries older than the cutoff; reports and reviews are not affected. The job
+is idempotent, so retries are safe.

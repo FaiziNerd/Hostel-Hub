@@ -45,3 +45,5 @@ services:
         sync: false
       - key: S3_PUBLIC_URL
         sync: false
+      - key: ANALYTICS_RETENTION_DAYS
+        value: "90"

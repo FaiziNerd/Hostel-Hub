@@ -3,31 +3,36 @@
 ## Brand
 
 - Name: **Hostel Hub**
-- Skills in use (only):
-  - Visual language: `.agents/skills/bencium-innovative-ux-designer`
-  - UI audit / polish plans: `.agents/skills/improve-ui`
-- Live site: Hostel Hub layout + Motionsites **inspo only** (fonts, color temperature, tracking — not layout/header clones). Round 1 A–J on disk; not locked.
+- Identity: **"Canopy"** — luminous eucalyptus canvas, deep forest ink, mono display. Born on the homepage and applied to every page through the same design tokens.
 - Audience: Islamabad students + hostel owners
 
-## Motionsites inspo (what we take)
+## Type
 
-- Display: Syne, medium weight, tight tracking (~`-0.04em` to `-0.05em`)
-- Body: Manrope
-- On photo heroes: soft black gradient, off-white support copy (`rgba(226,229,228,…)`)
-- CTA radius ~7px on hero; product buttons stay ~5px via shadcn tokens
-- Do **not** copy Motionsites headers, glass demo cards, or one-shot layouts
+- Display / headlines: **JetBrains Mono** (`--font-mono`), medium weight, tight tracking (`-0.04em` to `-0.05em`). Homepage hero scales `clamp(2.75rem, 8.5vw, 5.25rem)` with a two-tone emerald→teal→emerald gradient on "Hub".
+- Body: **Manrope** (`--font-body`)
+- Numbers / prices: mono with tabular figures (`.hh-nums`), e.g. `Rs 16,500`
 
 ## Tokens
 
-- Display: **Syne** · Body: **Manrope**
-- Canvas `#EEF1F5` · Surface `#FFFFFF` · Ink `#0B1220` · Muted `#5C6673` · Border `#D8DEE6`
-- Accent CTA `#0B1220` · Inverse CTA white / ink · Pale green tags `#E4EEE8` / `#2F6B4F`
+Source of truth: `apps/web/src/app/globals.css` (`@theme` + `:root`). No navy `#0B1220`, no Syne.
+
+- Canvas `#F0F6F2` · Surface `#FFFFFF` · Ink `#0A2618` · Muted `#476355` · Border `#D6E3DA`
+- Pale-green tag `#E6F5EC` / ink `#065F46` · Destructive `#9F2F2D` / `#FDEBEC`
+- CTA fill `#0A2618` (hover `#123824`) · Accent emerald `#059669` · Focus ring `#059669`
 - shadcn: Button / Sheet / Dialog / Sonner under `src/components/ui`
+
+## Shape & chrome
+
+- Pills on CTAs, tags, chips, and segmented controls (`.hh-btn`, `.hh-chip`, `.hh-seg`, `buttonVariants`) — radius `9999px`.
+- Panels / cards / empty states ~14px radius (`.hh-panel`, `.hh-surface`, `.hh-empty`).
+- Header on every page = homepage nav: round `HH` mark, floating glass pill nav, `Owner Login` pill. Sticky + glass on inner pages; absolute over the hero on the homepage.
+- Route widths and padding come from `PageShell` (`auth`, `content`, `dashboard`, `wide`, `marketing`); do not add one-off `mx-auto/max-w-*` page wrappers.
+- Loading, error, empty, and success feedback use the shared Canopy state styles. Maps use the 14px `hh-map-frame` surface.
 
 ## Motion
 
-- Quiet `Reveal` scroll entry; hero stagger via `tone="hero"`
-- Respect `prefers-reduced-motion`
+- Quiet `Reveal` scroll entry (`.hh-reveal`); hero stagger via `Reveal variant="hero"`.
+- Respect `prefers-reduced-motion`.
 
 ## Core screens
 
@@ -37,10 +42,19 @@
 4. Owner dashboard
 5. Admin queue
 
+### Owner photo gallery
+
+- Owners can upload up to 12 JPEG, PNG, or WebP photos; the interface recommends 3–5.
+- The primary image is explicit and appears in search. Reordering uses labelled earlier/later
+  controls so it remains usable with keyboard and touch input.
+- Every image supports concise alt text and an explicit destructive confirmation before deletion.
+
+- PWA: `manifest.webmanifest` + `/sw.js` + Add to Home Screen. Service worker caches `/`, `/discover`, `/cities`, `/privacy`.
+
 ## Rules
 
-- Flat borders, soft shadow-border elevation, no pill primary buttons
-- Macro whitespace between sections
-- Empty/error states say the next step
-- First viewport: brand, one support line, CTA pair, dominant place image
-- Keep Hostel Hub header/nav — never replace with Motionsites chrome
+- Emerald canvas + forest ink + mono headings; keep the eucalyptus atmosphere from the homepage.
+- Pill primary buttons with soft emerald shadows; flat hairline borders.
+- Homepage carries the motion; inner pages stay quiet and dense.
+- Empty/error states say the next step.
+- Keep the `HH` mark + pill nav as the single global navigation.

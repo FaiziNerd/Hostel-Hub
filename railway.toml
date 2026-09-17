@@ -8,3 +8,8 @@ healthcheckPath = "/health"
 healthcheckTimeout = 30
 restartPolicyType = "ON_FAILURE"
 restartPolicyMaxRetries = 5
+
+# After first deploy, set DATABASE_URL, JWT_*, CORS_ORIGIN, STORAGE_DRIVER=s3 + R2 keys,
+# SENTRY_DSN, PUBLIC_BASE_URL, ANALYTICS_RETENTION_DAYS=90. Seed from a laptop:
+# DATABASE_URL=<prod> npm run db:seed -w @hostel-hub/api
+# Schedule analytics:purge daily. Do not treat this file as a live ship.

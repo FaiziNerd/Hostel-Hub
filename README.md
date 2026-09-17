@@ -7,7 +7,7 @@ Students browse without an account (map + filters + Call/WhatsApp). Hostel owner
 ## Stack
 
 - **Web:** Next.js 16, React 19, Tailwind CSS 4
-- **API:** Express 5, TypeScript, Prisma 7, PostgreSQL + PostGIS
+- **API:** Express 5, TypeScript, Prisma 6, PostgreSQL (PostGIS GiST nearby when the extension is present; Haversine fallback otherwise)
 - **Contracts:** Zod 4 (`packages/shared`)
 
 ## Docs
@@ -57,6 +57,13 @@ npm run dev:web   # http://localhost:3000
 ```
 
 API base: `http://localhost:3001/api/v1`
+
+Useful operations:
+
+```bash
+npm run db:activate -- <city-slug> beta
+npm run analytics:purge -- --dry-run
+```
 
 ## Deploy (Islamabad beta)
 

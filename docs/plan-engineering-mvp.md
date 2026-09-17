@@ -1,9 +1,9 @@
 ---
 name: Hostel Finder MVP
-overview: Islamabad-first Hostel Finder on a current 2026 stack (Next.js 16, React 19, Express 5, Tailwind 4, Zod 4, Prisma 7, Node 22+), with a Pakistan-national geo model so covering the country later is additive—not a rewrite.
+overview: Islamabad-first Hostel Finder on a current 2026 stack (Next.js 16, React 19, Express 5, Tailwind 4, Zod 4, Prisma 6, Node 22+), with a Pakistan-national geo model so covering the country later is additive—not a rewrite.
 todos:
   - id: phase-0-scaffold
-    content: Flatten git; monorepo on Next 16/React 19/Express 5/Tailwind 4/Zod 4/Prisma 7/Node 22+; PostGIS; CI; ports
+    content: Flatten git; monorepo on Next 16/React 19/Express 5/Tailwind 4/Zod 4/Prisma 6/Node 22+; PostgreSQL; CI; ports
     status: completed
   - id: phase-1-api
     content: National geo schema; JWT; /api/v1 nearby+city search; Vitest smoke; seed Islamabad
@@ -16,10 +16,10 @@ todos:
     status: completed
   - id: phase-ops-isb
     content: ISB outreach checklist to 10–15 verified hostels before loud launch
-    status: completed
+    status: pending
   - id: phase-4-deploy-beta
     content: Vercel+Railway/Render+PostGIS; object storage; Sentry; Islamabad beta supply
-    status: completed
+    status: pending
   - id: phase-5-pakistan-rollout
     content: City SEO pages + Redis city-scoped cache; expand LHR/KHI then other cities per playbook
     status: pending
@@ -294,10 +294,11 @@ Flatten git; monorepo; **current majors only** (Next 16, React 19, Express 5, Ta
 - 10–15 real Islamabad listings before loud marketing
 
 ### Phase 5 — Pakistan rollout lane
-- City SEO pages (`/cities/[slug]`)
-- Redis city-scoped cache
-- Activate Lahore → Karachi → next cities per playbook in `docs/ROADMAP.md`
-- Optional city moderator role
+- [x] City SEO pages (`/cities/[slug]`) — shipped
+- [x] Redis city-scoped cache — shipped (`RedisCache` behind `CachePort`, Noop fallback, per-city invalidation)
+- [x] LHR/KHI/RWP universities + areas reference data — seeded
+- [x] Optional city moderator role — shipped (inert until >1 live city)
+- [ ] Activate Lahore → Karachi → next cities per playbook in `docs/ROADMAP.md` (needs outreach + `launch_status` flip)
 
 ## Risks (Pakistan-specific)
 

@@ -29,9 +29,22 @@ services:
   #     CORS_ORIGIN: http://localhost:3000
   #     PUBLIC_BASE_URL: http://localhost:3001
   #     STORAGE_DRIVER: local
+  #     REDIS_URL: redis://cache:6379
   #   depends_on:
   #     db:
   #       condition: service_healthy
+
+  cache:
+    image: redis:7-alpine
+    container_name: hostel-hub-cache
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   hostel_hub_pgdata:
