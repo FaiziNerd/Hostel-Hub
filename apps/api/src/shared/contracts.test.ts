@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { NearbyQuerySchema, CreateHostelSchema } from "@hostel-hub/shared";
+import {
+  NearbyQuerySchema,
+  CreateHostelSchema,
+  HostelSearchQuerySchema,
+  ReorderHostelImagesSchema,
+  RefreshTokenSchema,
+  UpdateHostelImageSchema,
+} from "@hostel-hub/shared";
 
 describe("shared contracts", () => {
   it("parses nearby query with defaults", () => {
@@ -25,5 +32,24 @@ describe("shared contracts", () => {
       availableBeds: 5,
     });
     expect(parsed.genderPolicy).toBe("mixed");
+  });
+
+  it("keeps a comma-separated twin-city search scope", () => {
+    const parsed = HostelSearchQuerySchema.parse({
+      citySlug: "islamabad,rawalpindi",
+      priceMax: "20000",
+    });
+    expect(parsed.citySlug).toBe("islamabad,rawalpindi");
+    expect(parsed.priceMax).toBe(20000);
+  });
+
+  it("rejects an empty refresh token", () => {
+    expect(() => RefreshTokenSchema.parse({ refreshToken: "" })).toThrow();
+  });
+
+  it("validates exact gallery payload shapes", () => {
+    expect(ReorderHostelImagesSchema.parse({ imageIds: [3, 1, 2] }).imageIds).toEqual([3, 1, 2]);
+    expect(() => ReorderHostelImagesSchema.parse({ imageIds: [] })).toThrow();
+    expect(() => UpdateHostelImageSchema.parse({ altText: "x".repeat(201) })).toThrow();
   });
 });

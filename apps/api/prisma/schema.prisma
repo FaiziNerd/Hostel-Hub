@@ -145,6 +145,7 @@ model Hostel {
   checkOutTime  String             @default("11:00") @map("check_out_time")
   isActive      Boolean            @default(true) @map("is_active")
   isVerified    Boolean            @default(false) @map("is_verified")
+  isFeatured    Boolean            @default(false) @map("is_featured")
   rating        Decimal            @default(0) @db.Decimal(3, 2)
   totalReviews  Int                @default(0) @map("total_reviews")
   amenities     HostelAmenity[]
@@ -159,6 +160,7 @@ model Hostel {
 
   @@index([cityId, isActive, isVerified])
   @@index([genderPolicy])
+  @@index([isFeatured])
   @@map("hostels")
 }
 
@@ -196,12 +198,14 @@ model HostelImage {
   hostelId   Int      @map("hostel_id")
   hostel     Hostel   @relation(fields: [hostelId], references: [id], onDelete: Cascade)
   imageUrl   String   @map("image_url")
+  storageKey String?  @map("storage_key")
   altText    String?  @map("alt_text")
   isPrimary  Boolean  @default(false) @map("is_primary")
   orderIndex Int      @default(0) @map("order_index")
   createdAt  DateTime @default(now()) @map("created_at")
 
   @@index([hostelId])
+  @@index([hostelId, orderIndex])
   @@map("hostel_images")
 }
 

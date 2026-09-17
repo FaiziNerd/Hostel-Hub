@@ -80,7 +80,17 @@ export const OwnerLoginSchema = z.object({
 });
 export type OwnerLogin = z.infer<typeof OwnerLoginSchema>;
 
-export const CreateHostelSchema = z.object({
+export const RefreshTokenSchema = z.object({
+  refreshToken: z.string().min(1),
+});
+export type RefreshTokenInput = z.infer<typeof RefreshTokenSchema>;
+
+/**
+ * Field definitions without `.default()`. Zod keeps defaults through
+ * `.partial()`, so a PATCH built from a defaulted schema would silently
+ * rewrite every omitted field. Defaults live on the create schema only.
+ */
+const HostelFieldsSchema = z.object({
   name: z.string().min(2).max(200),
   description: z.string().max(5000).optional(),
   address: z.string().min(5).max(500),
@@ -93,6 +103,14 @@ export const CreateHostelSchema = z.object({
   pricePerBed: z.number().positive(),
   totalBeds: z.number().int().positive(),
   availableBeds: z.number().int().nonnegative(),
+  genderPolicy: GenderPolicySchema,
+  amenityIds: z.array(z.number().int().positive()),
+  universityIds: z.array(z.number().int().positive()),
+  checkInTime: z.string(),
+  checkOutTime: z.string(),
+});
+
+export const CreateHostelSchema = HostelFieldsSchema.extend({
   genderPolicy: GenderPolicySchema.default("mixed"),
   amenityIds: z.array(z.number().int().positive()).default([]),
   universityIds: z.array(z.number().int().positive()).default([]),
@@ -101,10 +119,24 @@ export const CreateHostelSchema = z.object({
 });
 export type CreateHostel = z.infer<typeof CreateHostelSchema>;
 
-export const UpdateHostelSchema = CreateHostelSchema.partial().omit({
+export const UpdateHostelSchema = HostelFieldsSchema.partial().omit({
   cityId: true,
 });
 export type UpdateHostel = z.infer<typeof UpdateHostelSchema>;
+
+export const MAX_HOSTEL_IMAGES = 12;
+export const MAX_HOSTEL_IMAGE_BYTES = 5 * 1024 * 1024;
+export const ALLOWED_IMAGE_MIMES = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export const ReorderHostelImagesSchema = z.object({
+  imageIds: z.array(z.number().int().positive()).min(1).max(MAX_HOSTEL_IMAGES),
+});
+export type ReorderHostelImages = z.infer<typeof ReorderHostelImagesSchema>;
+
+export const UpdateHostelImageSchema = z.object({
+  altText: z.string().trim().max(200).nullable(),
+});
+export type UpdateHostelImage = z.infer<typeof UpdateHostelImageSchema>;
 
 export const CreateReviewSchema = z.object({
   rating: z.number().int().min(1).max(5),
