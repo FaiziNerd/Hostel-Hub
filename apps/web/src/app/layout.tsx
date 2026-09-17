@@ -48,7 +48,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={cn(display.variable, body.variable, mono.variable)}>
-      <body className="font-[family-name:var(--font-body)] antialiased">
+      <body className="font-[family-name:var(--font-body)] antialiased" suppressHydrationWarning>
         <a href="#main-content" className="hh-skip">
           Skip to content
         </a>

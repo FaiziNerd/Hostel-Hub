@@ -8,6 +8,7 @@ Target layout:
 | API | **Railway** or **Render** | Docker image from `apps/api/Dockerfile` |
 | DB | **PostGIS 16** | Railway plugin / Docker `postgis/postgis:16-3.4` / Neon+PostGIS / Supabase |
 | Photos | **S3-compatible** (Cloudflare R2 recommended) | `STORAGE_DRIVER=s3` |
+| Cache | **Redis** (Upstash / Railway Redis / Render Key-Value) | `CACHE_DRIVER=redis`, `REDIS_URL` (optional in dev; falls back to noop) |
 | Errors | **Sentry** | Optional `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` |
 
 ## 1. Database (PostGIS)
@@ -46,7 +47,18 @@ S3_PUBLIC_URL=https://images.yourdomain.com
 
 Local/dev can keep `STORAGE_DRIVER=local` and optional `PUBLIC_BASE_URL=http://localhost:3001`.
 
-## 3. API — Railway
+## 3. Cache (Redis)
+
+Set API env:
+
+```text
+CACHE_DRIVER=redis
+REDIS_URL=redis://default:password@host:port
+```
+
+Local development defaults to `CACHE_DRIVER=noop` if Redis is not configured. The API automatically degrades to database queries if Redis is offline or encounters connection failures.
+
+## 4. API — Railway
 
 1. New project → Deploy from GitHub (`FaiziNerd/Hostel-Hub`)
 2. Railway reads `railway.toml` → builds `apps/api/Dockerfile`
