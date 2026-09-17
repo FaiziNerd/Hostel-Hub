@@ -10,15 +10,18 @@ export interface CachePort {
   del(key: string): Promise<void>;
   /** Delete every key starting with the given prefix (used for per-city invalidation). */
   delPrefix(prefix: string): Promise<void>;
+  /** Delete keys matching a Redis glob (e.g. `hostels:city:lahore:*`). */
+  delByPattern(pattern: string): Promise<void>;
 }
 
 export class NoopCache implements CachePort {
-  async get(): Promise<string | null> {
+  async get(_key: string): Promise<string | null> {
     return null;
   }
-  async set(): Promise<void> {}
-  async del(): Promise<void> {}
-  async delPrefix(): Promise<void> {}
+  async set(_key: string, _value: string, _ttlSeconds: number): Promise<void> {}
+  async del(_key: string): Promise<void> {}
+  async delPrefix(_prefix: string): Promise<void> {}
+  async delByPattern(_pattern: string): Promise<void> {}
 }
 
 export class RedisCache implements CachePort {
@@ -59,13 +62,17 @@ export class RedisCache implements CachePort {
   }
 
   async delPrefix(prefix: string): Promise<void> {
+    await this.delByPattern(`${prefix}*`);
+  }
+
+  async delByPattern(pattern: string): Promise<void> {
     try {
       let cursor = "0";
       do {
         const [nextCursor, keys] = await this.client.scan(
           cursor,
           "MATCH",
-          `${prefix}*`,
+          pattern,
           "COUNT",
           100,
         );

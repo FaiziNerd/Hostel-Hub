@@ -49,6 +49,10 @@ export class RedisCache implements CachePort {
     }
   }
 
+  async delPrefix(prefix: string): Promise<void> {
+    await this.delByPattern(`${prefix}*`);
+  }
+
   async delByPattern(pattern: string): Promise<void> {
     try {
       const stream = this.client.scanStream({ match: pattern, count: 100 });

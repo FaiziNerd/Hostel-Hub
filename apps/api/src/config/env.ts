@@ -27,8 +27,6 @@ const EnvSchema = z.object({
   S3_SECRET_ACCESS_KEY: z.string().optional(),
   S3_PUBLIC_URL: optionalUrl,
   SENTRY_DSN: optionalUrl,
-  /** When unset the API falls back to a NoopCache (no Redis required for local/CI). */
-  REDIS_URL: optionalUrl,
   /** TTL for public list/nearby/location cache entries. */
   CACHE_TTL_SECONDS: z.coerce.number().int().min(0).default(300),
   ANALYTICS_RETENTION_DAYS: z.coerce.number().int().min(1).default(90),

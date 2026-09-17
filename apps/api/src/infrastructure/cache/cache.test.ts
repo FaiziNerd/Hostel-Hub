@@ -87,6 +87,11 @@ describe("getOrSet fetch-through helper", () => {
       async del(key: string) {
         memoryStore.delete(key);
       },
+      async delPrefix(prefix: string) {
+        for (const k of [...memoryStore.keys()]) {
+          if (k.startsWith(prefix)) memoryStore.delete(k);
+        }
+      },
       async delByPattern(pattern: string) {
         const prefix = pattern.replace("*", "");
         for (const k of memoryStore.keys()) {
