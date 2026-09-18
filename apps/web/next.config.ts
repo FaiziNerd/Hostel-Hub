@@ -25,7 +25,7 @@ function buildRemotePatterns(): RemotePattern[] {
           ...(url.port ? { port: url.port } : {}),
         });
       }
-    } catch (error) {
+    } catch {
       console.warn(`Warning: NEXT_PUBLIC_API_URL is an invalid URL: ${apiUrl}`);
     }
   }
@@ -46,4 +46,3 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
-
