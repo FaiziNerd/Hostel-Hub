@@ -25,7 +25,9 @@ function buildRemotePatterns(): RemotePattern[] {
           ...(url.port ? { port: url.port } : {}),
         });
       }
-    } catch { /* ignore invalid URLs */ }
+    } catch (error) {
+      console.warn(`Warning: NEXT_PUBLIC_API_URL is an invalid URL: ${apiUrl}`);
+    }
   }
 
   // CDN host for R2/S3 images (e.g. images.hostelhub.pk)
