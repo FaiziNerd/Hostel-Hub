@@ -1,9 +1,9 @@
 # Pending — across all plans
 
-Last updated: 2026-09-18  
+Last updated: 2026-09-19  
 Sources: `plan-engineering-mvp.md`, `plan-gtm-ops.md`, `deploy.md`, `outreach-islamabad.md`, `ROADMAP.md`, `ux.md`
 
-**Done so far (summary):** Eng Phases 0–4 plus Phase 5 **code** (optional PostGIS nearby, featured listings, image WebP pipeline, PWA, LHR/KHI/RWP demo beta seed). Live HTTPS and real-owner outreach are still not done.
+**Done so far (summary):** Eng Phases 0–4 plus Phase 5 **code** (optional PostGIS nearby, featured listings, image WebP pipeline, PWA, LHR/KHI/RWP demo beta seed), and **deployment config verification** (env files fixed, CDN domains supported, builds passing). Live HTTPS and real-owner outreach are still not done.
 
 ---
 
