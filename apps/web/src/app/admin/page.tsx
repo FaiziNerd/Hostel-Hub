@@ -246,7 +246,7 @@ export default function AdminPage() {
   if (!staff) {
     return (
       <PageShell width="auth">
-        <h1 className="hh-page-title">Admin</h1>
+        <h1 className="hh-page-title !text-4xl">Admin</h1>
         <p className="hh-page-lede">Verify listings and handle student reports.</p>
         {nonStaffSignedIn && sessionOwner && (
           <p className="hh-error mt-3">
@@ -295,7 +295,7 @@ export default function AdminPage() {
     <PageShell width="wide">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="hh-page-title">Moderation queue</h1>
+          <h1 className="hh-page-title !text-4xl">Moderation queue</h1>
           <p className="mt-1 tracking-[0.006em] text-[var(--muted-foreground)]">
             {staff.email} · {staff.role === "admin" ? "admin" : "moderator"}
           </p>
@@ -354,19 +354,19 @@ export default function AdminPage() {
               key={h.id}
               className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] py-3"
             >
-              <div>
-                <Link href={`/hostels/${h.id}`} className="font-medium tracking-[-0.02em] hover:text-[var(--muted-foreground)]">
+              <div className="min-w-0 flex-1">
+                <Link href={`/hostels/${h.id}`} className="block truncate font-medium tracking-[-0.02em] hover:text-[var(--muted-foreground)]">
                   {h.name}
                 </Link>
-                <p className="text-sm text-[var(--muted-foreground)]">
+                <p className="break-words text-sm text-[var(--muted-foreground)]">
                   {h.city.name} · {h.address}
                 </p>
-                <p className="text-sm text-[var(--muted-foreground)]">
+                <p className="break-words text-sm text-[var(--muted-foreground)]">
                   Owner {h.owner.name} · {h.owner.phone} · {h.imageCount} photos · {h.reportCount}{" "}
                   reports
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <span className="hh-tag">
                   {h.isVerified ? "Verified" : "Unverified"}
                 </span>
@@ -377,7 +377,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={busyId === h.id}
                   onClick={() => void toggleVerify(h)}
-                  className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+                  className="min-h-11 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                 >
                   {h.isVerified ? "Unverify" : "Verify"}
                 </button>
@@ -385,7 +385,7 @@ export default function AdminPage() {
                   type="button"
                   disabled={busyId === h.id}
                   onClick={() => void toggleFeature(h)}
-                  className="hh-btn hh-btn-ghost !min-h-9 !px-3"
+                  className="hh-btn hh-btn-ghost !min-h-11 !px-4"
                 >
                   {h.isFeatured ? "Unfeature" : "Feature"}
                 </button>
@@ -417,12 +417,12 @@ export default function AdminPage() {
                     {r.hostel.isActive ? "active" : "hidden"}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="grid w-full grid-cols-1 gap-2 sm:w-auto sm:grid-cols-3">
                   <button
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "dismissed")}
-className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
+className="min-h-11 rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
                   >
                     Dismiss
                   </button>
@@ -430,7 +430,7 @@ className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-[var(--border
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved")}
-className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+className="min-h-11 rounded-full bg-[var(--primary)] px-4 py-2 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Resolve
                   </button>
@@ -438,7 +438,7 @@ className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tr
                     type="button"
                     disabled={busyId === r.id}
                     onClick={() => void resolve(r.id, "resolved", true)}
-                    className="rounded-full bg-red-700 px-3.5 py-1.5 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
+                    className="min-h-11 rounded-full bg-red-700 px-4 py-2 text-sm font-medium tracking-[-0.02em] text-white disabled:opacity-60"
                   >
                     Unpublish
                   </button>
@@ -471,7 +471,7 @@ className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tr
                   </span>
                   <button
                     type="button"
-                    className="hh-btn hh-btn-ghost !min-h-9 !px-3"
+                    className="hh-btn hh-btn-ghost !min-h-11 !px-4"
                     disabled={busyId === review.id}
                     onClick={() => void moderateReview(review.id, !review.isApproved)}
                   >
@@ -549,8 +549,8 @@ className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tr
                 key={m.ownerId}
                 className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] py-3"
               >
-                <div>
-                  <p className="font-medium tracking-[-0.02em]">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-medium tracking-[-0.02em]">
                     {m.name} · {m.email}
                   </p>
                   <p className="text-sm text-[var(--muted-foreground)]">
@@ -563,7 +563,7 @@ className="rounded-full bg-[var(--primary)] px-3.5 py-1.5 text-sm font-medium tr
                   type="button"
                   disabled={modBusy}
                   onClick={() => void removeModerator(m.ownerId)}
-                  className="rounded-full bg-white px-3.5 py-1.5 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
+                  className="min-h-11 rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[var(--border)] disabled:opacity-60"
                 >
                   Remove
                 </button>

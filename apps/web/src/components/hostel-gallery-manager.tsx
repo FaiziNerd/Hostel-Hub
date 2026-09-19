@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from "lucide-react";
 import { api, mediaUrl, type HostelImage } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { StatusBlock } from "@/components/status-block";
 
 const MAX_IMAGES = 12;
 
@@ -17,6 +18,8 @@ export function HostelGalleryManager({
   const [images, setImages] = useState(initialImages);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageType, setMessageType] = useState<"success" | "error">("success");
+  const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function run(action: () => Promise<HostelImage[]>, success: string) {
@@ -25,17 +28,30 @@ export function HostelGalleryManager({
     setMessage(null);
     try {
       setImages(await action());
+      setMessageType("success");
       setMessage(success);
     } catch (error) {
+      setMessageType("error");
       setMessage(error instanceof Error ? error.message : "Photo update failed");
     } finally {
       setBusy(false);
     }
   }
 
-  async function upload() {
-    const files = Array.from(fileRef.current?.files ?? []);
+  async function upload(selected?: File[]) {
+    const files = selected ?? Array.from(fileRef.current?.files ?? []);
     if (!files.length) return;
+    if (images.length + files.length > MAX_IMAGES) {
+      setMessageType("error");
+      setMessage(`Choose no more than ${MAX_IMAGES - images.length} additional photos.`);
+      return;
+    }
+    const invalid = files.find((file) => file.size > 5 * 1024 * 1024);
+    if (invalid) {
+      setMessageType("error");
+      setMessage(`${invalid.name} is larger than 5 MB.`);
+      return;
+    }
     await run(() => api.uploadHostelImages(hostelId, files), "Photos added.");
     if (fileRef.current) fileRef.current.value = "";
   }
@@ -52,7 +68,7 @@ export function HostelGalleryManager({
   }
 
   return (
-    <section className="hh-panel sm:col-span-2" aria-busy={busy}>
+    <section className="hh-panel md:col-span-2" aria-busy={busy}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="hh-section-title">Photos</h3>
@@ -77,14 +93,15 @@ export function HostelGalleryManager({
                   className="h-40 w-full rounded-[10px] object-cover"
                 />
               ) : null}
-              <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <span className={`hh-tag ${image.isPrimary ? "" : "hh-tag-warn"}`}>
                   {image.isPrimary ? "Primary" : `Photo ${index + 1}`}
                 </span>
                 <div className="flex gap-1">
                   <Button
-                    size="icon-sm"
+                    size="icon-lg"
                     variant="ghost"
+                    className="size-11 sm:size-9"
                     disabled={busy || index === 0}
                     onClick={() => void move(index, -1)}
                     aria-label="Move photo earlier"
@@ -92,8 +109,9 @@ export function HostelGalleryManager({
                     <ArrowLeft />
                   </Button>
                   <Button
-                    size="icon-sm"
+                    size="icon-lg"
                     variant="ghost"
+                    className="size-11 sm:size-9"
                     disabled={busy || index === images.length - 1}
                     onClick={() => void move(index, 1)}
                     aria-label="Move photo later"
@@ -102,8 +120,9 @@ export function HostelGalleryManager({
                   </Button>
                   {!image.isPrimary && (
                     <Button
-                      size="icon-sm"
+                      size="icon-lg"
                       variant="ghost"
+                      className="size-11 sm:size-9"
                       disabled={busy}
                       onClick={() => void run(
                         () => api.setPrimaryHostelImage(hostelId, image.id),
@@ -115,14 +134,11 @@ export function HostelGalleryManager({
                     </Button>
                   )}
                   <Button
-                    size="icon-sm"
+                    size="icon-lg"
                     variant="destructive"
+                    className="size-11 sm:size-9"
                     disabled={busy}
-                    onClick={() => {
-                      if (window.confirm("Delete this photo? This cannot be undone.")) {
-                        void run(() => api.deleteHostelImage(hostelId, image.id), "Photo deleted.");
-                      }
-                    }}
+                    onClick={() => setPendingDelete(image.id)}
                     aria-label="Delete photo"
                   >
                     <Trash2 />
@@ -147,6 +163,15 @@ export function HostelGalleryManager({
                   }}
                 />
               </label>
+              {pendingDelete === image.id && (
+                <div className="mt-2 flex flex-col gap-3 rounded-xl bg-[var(--color-pale-red)] p-3 text-sm text-[var(--color-pale-red-ink)] sm:flex-row sm:items-center sm:justify-between">
+                  <span>Delete this photo permanently?</span>
+                  <span className="flex gap-2">
+                    <button type="button" className="min-h-11 rounded-full px-4 font-semibold underline" onClick={() => setPendingDelete(null)}>Cancel</button>
+                    <button type="button" className="min-h-11 rounded-full px-4 font-semibold underline" onClick={() => { setPendingDelete(null); void run(() => api.deleteHostelImage(hostelId, image.id), "Photo deleted."); }}>Delete</button>
+                  </span>
+                </div>
+              )}
             </article>
             );
           })}
@@ -163,14 +188,13 @@ export function HostelGalleryManager({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple
+              onChange={(event) => void upload(Array.from(event.target.files ?? []))}
             />
           </label>
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => void upload()}>
-            <ImagePlus /> {busy ? "Working…" : "Upload selected"}
-          </Button>
+          <p className="pb-2 text-xs text-[var(--muted-foreground)]"><ImagePlus className="mr-1 inline size-4" /> JPEG, PNG, or WebP · 5 MB each</p>
         </div>
       )}
-      {message && <p className="mt-3 text-sm text-[var(--muted-foreground)]" role="status">{message}</p>}
+      {message && <StatusBlock variant={messageType} className="mt-3">{message}</StatusBlock>}
     </section>
   );
 }

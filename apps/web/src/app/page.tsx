@@ -1,291 +1,261 @@
 import Link from "next/link";
-import { MapPinned, Phone, ShieldCheck, CircleOff, ArrowRight } from "lucide-react";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  Building2,
+  GraduationCap,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
+  Search,
+  ShieldCheck,
+} from "lucide-react";
 import { Reveal } from "@/components/reveal";
-import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-const facts = [
-  { icon: MapPinned, value: "Islamabad", label: "Live beta city", tint: "emerald" },
-  { icon: CircleOff, value: "No signup", label: "Browse without an account", tint: "sky" },
-  { icon: Phone, value: "Direct contact", label: "Call or WhatsApp owners", tint: "amber" },
-  { icon: ShieldCheck, value: "No cut", label: "We do not book beds", tint: "teal" },
+const shell = "mx-auto w-full max-w-7xl px-5 sm:px-8";
+
+const steps = [
+  ["Choose your area", "Search around your campus or let us use your current location."],
+  ["Compare what matters", "Check monthly rent, gender policy, meals, backup power, and distance."],
+  ["Talk to the owner", "Call or WhatsApp directly. No account, booking fee, or middleman."],
 ] as const;
-
-const studentSteps = [
-  {
-    title: "Open Discover",
-    body: "City defaults to Islamabad. Allow location for nearby results, or browse the city list.",
-  },
-  {
-    title: "Filter",
-    body: "Choose male / female / mixed. Use the map or the list. Open a hostel for details.",
-  },
-  {
-    title: "Contact the owner",
-    body: "Call or WhatsApp from the listing page.",
-  },
-  {
-    title: "Report a problem",
-    body: "Use Report on the hostel page. Admins review fake price, location, and other issues.",
-  },
-] as const;
-
-const ownerSteps = [
-  {
-    label: "Register",
-    body: "Open For owners and sign in with email.",
-  },
-  {
-    label: "Create a listing",
-    body: "Name, address, map pin, price per bed, gender policy, phone/WhatsApp, and a photo.",
-  },
-  {
-    label: "Wait for verify",
-    body: "Verified means an admin checked phone, pin, and photos.",
-  },
-  {
-    label: "Take inquiries",
-    body: "Students message the number on your listing.",
-  },
-] as const;
-
-const shell = "mx-auto w-full max-w-6xl px-4 sm:px-6";
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      <section className="relative flex min-h-dvh flex-col overflow-hidden">
-        <div className="hh-hero-canvas" aria-hidden />
-
-        <div
-          className={`${shell} relative z-10 flex flex-1 flex-col items-center justify-center pb-16 pt-24 text-center sm:pb-20 sm:pt-28`}
-        >
-          <Reveal variant="hero" className="flex w-full justify-center">
-            <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-[var(--border)] bg-white/90 px-3.5 py-1.5 text-xs font-medium tracking-[-0.01em] text-[var(--color-ink)] shadow-[var(--shadow-border)] backdrop-blur-md">
-              <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
-                Live
-              </span>
-              <span className="truncate">Islamabad student hostels on a map</span>
-            </p>
-          </Reveal>
-
-          <Reveal variant="hero" index={1} className="flex w-full justify-center">
-            <h1 className="mt-6 font-[family-name:var(--font-mono)] text-[clamp(2.75rem,8.5vw,5.25rem)] font-medium leading-[0.96] tracking-[-0.05em] text-[var(--color-ink)]">
-              Hostel{" "}
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 bg-clip-text text-transparent">
-                Hub
-              </span>
-            </h1>
-          </Reveal>
-
-          <Reveal variant="hero" index={2} className="flex w-full justify-center">
-            <p className="mx-auto mt-4 max-w-[42ch] text-sm leading-relaxed text-[var(--muted-foreground)] sm:text-base">
-              Student hostels in Islamabad on a map. No signup. Call or WhatsApp the owner directly.
-            </p>
-          </Reveal>
-
-          <Reveal variant="hero" index={3} className="flex w-full justify-center">
-            <Link
-              href="/discover"
-              className={cn(buttonVariants({ size: "lg" }), "mt-8 px-8 shadow-[0_4px_20px_rgba(16,185,129,0.24)]")}
-            >
-              Open Discover
-            </Link>
-          </Reveal>
-
-          {/* Authentic Islamabad Hostel Card Preview Anchor */}
-          <Reveal variant="hero" index={4} className="mt-10 flex w-full justify-center">
-            <div className="mx-auto w-full max-w-lg rounded-2xl border border-emerald-900/15 bg-white/95 p-4 text-left shadow-[0_12px_36px_rgba(16,185,129,0.08)] backdrop-blur-xs sm:p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                      <ShieldCheck className="size-3" />
-                      Verified
-                    </span>
-                    <span className="rounded-md border border-slate-200/80 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700">
-                      Sector H-12 · Near NUST
-                    </span>
-                  </div>
-                  <h3 className="mt-2 text-base font-semibold tracking-tight text-[#0a2618] sm:text-lg">
-                    Margalla Heights Student Residency
-                  </h3>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[#476355]">
-                    <MapPinned className="size-3.5 shrink-0 text-emerald-600" />
-                    <span>Islamabad Capital Territory</span>
-                  </p>
-                </div>
-                <div className="shrink-0 text-right">
-                  <p className="font-[family-name:var(--font-mono)] text-base font-bold text-emerald-800 sm:text-lg">
-                    Rs 16,500
-                  </p>
-                  <p className="text-[11px] text-[#587265]">per bed / mo</p>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                <div className="flex items-center gap-2 text-[#375245]">
-                  <span className="inline-flex items-center gap-1">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    Generator Backup
-                  </span>
-                  <span>·</span>
-                  <span>3 Meals</span>
-                </div>
+    <div className="min-h-dvh bg-[#f4f7f2] text-[#10281d]">
+      <section className="relative overflow-hidden bg-[#dce9df] md:min-h-[min(900px,100svh)]">
+        <div className="hh-home-topography" aria-hidden />
+        <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-[0.9fr_1.1fr] md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
+          <div className="max-w-xl">
+            <Reveal variant="hero">
+              <p className="inline-flex items-center gap-2 rounded-full border border-[#174c34]/15 bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#174c34] backdrop-blur">
+                <span className="size-2 rounded-full bg-[#ed6a3a]" />
+                Four cities are live in beta
+              </p>
+            </Reveal>
+            <Reveal variant="hero" index={1}>
+              <h1 className="mt-6 font-[family-name:var(--font-sign)] text-[clamp(2.65rem,6.3vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.06em] sm:leading-[0.9] md:leading-[0.87]">
+                Find your place
+                <br />
+                near campus.
+              </h1>
+            </Reveal>
+            <Reveal variant="hero" index={2}>
+              <p className="mt-7 max-w-[46ch] text-base leading-7 text-[#385649] sm:text-lg">
+                Verified student hostels, shown where they actually are. Compare the essentials and
+                contact owners directly—no signup required.
+              </p>
+            </Reveal>
+            <Reveal variant="hero" index={3}>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/discover"
-                  className="flex items-center gap-1 font-semibold text-emerald-700 transition-colors hover:text-emerald-900"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(18,63,44,.18)] transition hover:bg-[#0b3020]"
                 >
-                  Explore on map
-                  <ArrowRight className="size-3.5" />
+                  <Search className="size-4" />
+                  Find hostels
+                </Link>
+                <Link
+                  href="/cities"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#174c34]/20 bg-white/60 px-6 text-sm font-semibold text-[#123f2c] transition hover:bg-white"
+                >
+                  Browse by city
+                  <ArrowUpRight className="size-4" />
                 </Link>
               </div>
-            </div>
-          </Reveal>
-        </div>
+            </Reveal>
+            <Reveal variant="hero" index={4}>
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#385649]">
+                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4 text-[#17714a]" /> Admin-checked listings</span>
+                <span className="inline-flex items-center gap-1.5"><Phone className="size-4 text-[#17714a]" /> Direct owner contact</span>
+              </div>
+            </Reveal>
+          </div>
 
-        {/* Elevated 4 Facts Row */}
-        <div className={`${shell} relative z-10 border-t border-emerald-900/10 pb-12 sm:pb-16`}>
-          <ul className="grid grid-cols-2 gap-3 pt-8 md:grid-cols-4 md:gap-4">
-            {facts.map((fact, i) => {
-              const tintClasses = {
-                emerald: "bg-emerald-50 text-emerald-700 border-emerald-200",
-                sky: "bg-sky-50 text-sky-700 border-sky-200",
-                amber: "bg-amber-50 text-amber-800 border-amber-200",
-                teal: "bg-teal-50 text-teal-800 border-teal-200",
-              }[fact.tint];
+          <Reveal variant="hero" index={2} className="w-full">
+            <div className="relative mx-auto aspect-[5/4] w-full max-w-[670px] overflow-hidden rounded-[2rem] border border-white/70 bg-[#cbdccc] shadow-[0_30px_80px_rgba(18,63,44,.18)]">
+              <div className="hh-map-demo absolute inset-0" aria-hidden>
+                <span className="hh-map-road hh-map-road-a" />
+                <span className="hh-map-road hh-map-road-b" />
+                <span className="hh-map-road hh-map-road-c" />
+                <span className="absolute left-[10%] top-[17%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">ISLAMABAD</span>
+                <span className="absolute right-[10%] top-[19%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">LAHORE</span>
+                <span className="absolute bottom-[15%] left-[42%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">KARACHI</span>
+              </div>
+              <div className="absolute right-5 top-5 hidden rounded-2xl border border-white/70 bg-[#123f2c] px-4 py-3 text-white shadow-lg sm:block">
+                <p className="font-[family-name:var(--font-mono)] text-lg font-bold leading-none">12</p>
+                <p className="mt-1 text-[10px] text-white/65">hostels nearby</p>
+              </div>
+              <div className="absolute left-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 truncate rounded-full bg-white/95 px-3 py-2.5 text-xs font-semibold shadow-lg sm:left-5 sm:top-5 sm:px-4 sm:py-3 sm:text-sm">
+                <Navigation className="size-4 text-[#17714a]" />
+                Across Pakistan
+              </div>
+              <div className="hh-map-pin absolute right-[24%] top-[27%]">
+                <MapPin className="size-5" fill="currentColor" />
+              </div>
+              <div className="hh-map-pin absolute left-[24%] top-[40%]">
+                <MapPin className="size-5" fill="currentColor" />
+              </div>
+              <div className="hh-map-pin absolute bottom-[21%] right-[18%]">
+                <MapPin className="size-5" fill="currentColor" />
+              </div>
+              <div className="absolute left-[47%] top-[42%] hidden rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-[#385649] shadow-md sm:block">
+                RAWALPINDI
+              </div>
+              <div className="absolute bottom-[34%] right-[8%] hidden rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-[#385649] shadow-md sm:block">
+                KARACHI
+              </div>
 
-              return (
-                <Reveal key={fact.label} index={i} className="w-full">
-                  <li className="group flex h-full flex-col items-start rounded-2xl border border-emerald-900/10 bg-white/90 p-5 text-left shadow-[0_4px_16px_rgba(16,185,129,0.04)] transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-[0_8px_24px_rgba(16,185,129,0.12)]">
-                    <div
-                      className={`flex size-10 items-center justify-center rounded-full border ${tintClasses}`}
-                    >
-                      <fact.icon className="size-4" strokeWidth={2} aria-hidden />
-                    </div>
-                    <p className="mt-3 font-[family-name:var(--font-mono)] text-lg font-medium tracking-[-0.03em] text-[#0a2618] sm:text-xl">
-                      {fact.value}
-                    </p>
-                    <p className="mt-1 max-w-[18ch] text-xs leading-snug text-[#476355] sm:text-sm">
-                      {fact.label}
-                    </p>
-                  </li>
-                </Reveal>
-              );
-            })}
-          </ul>
-        </div>
-      </section>
-
-      {/* Student Guide Section: Soft Eucalyptus Flow */}
-      <section className="hh-section-student relative border-t border-emerald-900/10">
-        <div className={`${shell} py-20 sm:py-28`}>
-          <Reveal className="w-full max-w-3xl">
-            <span className="inline-flex items-center rounded-full border border-emerald-300 bg-emerald-100/70 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-900">
-              Student Guide
-            </span>
-            <h2 className="mt-4 max-w-[16ch] font-[family-name:var(--font-mono)] text-[clamp(1.75rem,4vw,2.5rem)] font-medium tracking-[-0.04em] text-[#0a2618]">
-              Looking for a hostel
-            </h2>
-            <p className="mt-3 max-w-[42ch] text-base text-[#375245]">
-              Four steps from map to phone call.
-            </p>
-          </Reveal>
-
-          <ol className="mt-16 w-full max-w-3xl">
-            {studentSteps.map((step, i) => (
-              <Reveal key={step.title} index={i} className="w-full">
-                <li className="grid grid-cols-[2.5rem_minmax(0,1fr)] items-start gap-x-4 border-t border-emerald-900/10 py-8">
-                  <span
-                    className="mt-0.5 flex size-9 items-center justify-center rounded-full border border-emerald-300 bg-emerald-100/80 font-[family-name:var(--font-mono)] text-sm font-semibold text-emerald-900"
-                    aria-hidden
-                  >
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="font-medium leading-snug tracking-[-0.02em] text-[#0a2618]">
-                      {step.title}
-                    </p>
-                    <p className="mt-1.5 max-w-[48ch] text-sm leading-relaxed text-[#2e473b] sm:text-base">
-                      {step.body}
-                    </p>
-                  </div>
-                </li>
-              </Reveal>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* Rich Forest Feature Card for Property Owners */}
-      <section className="relative border-t border-emerald-900/10 bg-gradient-to-b from-[#edf5f0] to-[#e6f0ea] py-16 sm:py-24">
-        <div className={shell}>
-          <div className="relative overflow-hidden rounded-3xl border border-emerald-500/25 bg-[#0a2319] p-8 text-white shadow-[0_20px_50px_rgba(10,35,25,0.2)] sm:p-14">
-            <div
-              className="pointer-events-none absolute -right-20 -top-20 size-96 rounded-full bg-emerald-500/15 blur-3xl"
-              aria-hidden
-            />
-
-            <div className="relative z-10 max-w-xl">
-              <span className="inline-flex items-center rounded-full border border-emerald-400/40 bg-emerald-500/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-emerald-300">
-                For Property Owners
-              </span>
-              <h2 className="mt-4 font-[family-name:var(--font-mono)] text-[clamp(1.75rem,4vw,2.5rem)] font-medium tracking-[-0.04em] text-white">
-                Run a hostel
-              </h2>
-              <p className="mt-3 max-w-[42ch] text-sm leading-relaxed text-emerald-100/80 sm:text-base">
-                List free for now. Students reach the phone or WhatsApp number you publish directly.
-              </p>
               <Link
-                href="/owner"
-                className="mt-8 inline-flex min-h-11 items-center justify-center rounded-full bg-white px-7 text-sm font-semibold tracking-[-0.02em] text-[#0a2319] shadow-md transition-all hover:bg-emerald-50 active:scale-[0.98]"
+                href="/discover"
+                aria-label="View Margalla Student House in Discover"
+                className="group absolute inset-x-4 bottom-4 rounded-[1.35rem] border border-black/5 bg-white p-4 shadow-[0_20px_50px_rgba(16,40,29,.22)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_24px_60px_rgba(16,40,29,.28)] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[390px] sm:p-5"
               >
-                Owner Login
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#dff3e7] px-2.5 py-1 text-[11px] font-bold text-[#17613f]">
+                      <BadgeCheck className="size-3.5" /> Verified
+                    </span>
+                    <h2 className="mt-3 text-base font-bold tracking-[-0.025em] sm:text-lg">Margalla Student House</h2>
+                    <p className="mt-1 text-xs text-[#587065]">H-12 · 6 minutes from NUST</p>
+                  </div>
+                  <div className="text-left sm:text-right">
+                    <p className="font-[family-name:var(--font-mono)] text-base font-bold text-[#123f2c]">Rs 16,500</p>
+                    <p className="text-[10px] text-[#6a7f75]">per bed / month</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-col gap-2 border-t border-[#e5ebe7] pt-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+                  <span className="text-[#587065]">Meals · Wi-Fi · Generator</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-[#17714a]">View details <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
+                </div>
               </Link>
             </div>
-
-            <div className="relative z-10 mt-12 grid gap-8 border-t border-white/15 pt-10 sm:grid-cols-2">
-              {ownerSteps.map((row, i) => (
-                <Reveal key={row.label} index={i} className="w-full">
-                  <div className="h-full border-l-2 border-emerald-500/70 pl-5">
-                    <p className="font-semibold tracking-[-0.02em] text-emerald-300">{row.label}</p>
-                    <p className="mt-1.5 max-w-[34ch] text-sm leading-relaxed text-emerald-50/75">
-                      {row.body}
-                    </p>
-                  </div>
-                </Reveal>
-              ))}
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* Coverage Section: Luminous Finish */}
-      <section className="hh-section-coverage relative border-t border-emerald-900/10">
-        <div className={`${shell} py-16 sm:py-20`}>
-          <Reveal className="w-full max-w-xl">
-            <h2 className="font-[family-name:var(--font-mono)] text-[clamp(1.35rem,3vw,1.85rem)] font-medium tracking-[-0.04em] text-[#0a2618]">
-              Coverage
-            </h2>
-            <p className="mt-3 max-w-[48ch] text-sm leading-relaxed text-[#2e473b] sm:text-base">
-              Islamabad is open in beta. Lahore, Karachi, and other cities open when enough listings
-              are ready.{" "}
-              <Link
-                href="/privacy"
-                className="font-medium text-emerald-800 underline underline-offset-2 hover:text-[#0a2618]"
-              >
-                Privacy
-              </Link>{" "}
-              covers GPS and sessions.
-            </p>
-            <Link
-              href="/cities"
-              className="mt-8 inline-block text-sm font-semibold tracking-[-0.02em] text-emerald-800 underline underline-offset-4 hover:text-[#0a2618]"
-            >
-              Browse cities
-            </Link>
+      <section className="border-y border-[#173f2d]/10 bg-[#123f2c] text-white">
+        <div className={`${shell} grid divide-y divide-white/15 sm:grid-cols-3 sm:divide-x sm:divide-y-0`}>
+          {[
+            ["No signup", "Start browsing immediately"],
+            ["No commission", "Deal directly with owners"],
+            ["Clear locations", "See the real distance to campus"],
+          ].map(([title, body]) => (
+            <div key={title} className="py-7 sm:px-8 sm:first:pl-0">
+              <p className="font-[family-name:var(--font-mono)] text-lg font-semibold">{title}</p>
+              <p className="mt-1 text-sm text-white/65">{body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className={`${shell} py-24 sm:py-32`}>
+        <Reveal>
+          <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+            <div>
+              <p className="text-sm font-semibold text-[#17714a]">From search to conversation</p>
+              <h2 className="mt-3 max-w-[12ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
+                Less hunting. More certainty.
+              </h2>
+            </div>
+            <ol className="border-t border-[#173f2d]/15">
+              {steps.map(([title, body], index) => (
+                <li key={title} className="grid grid-cols-[2.5rem_1fr] gap-4 border-b border-[#173f2d]/15 py-7 sm:grid-cols-[3rem_0.65fr_1fr] sm:items-start">
+                  <span className="font-[family-name:var(--font-mono)] text-sm text-[#6a7f75]">0{index + 1}</span>
+                  <h3 className="font-semibold tracking-[-0.02em]">{title}</h3>
+                  <p className="col-start-2 text-sm leading-6 text-[#587065] sm:col-start-3">{body}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Reveal>
+      </section>
+
+      <section className="border-y border-[#173f2d]/10 bg-white/55">
+        <div className={`${shell} py-20 sm:py-24`}>
+          <Reveal>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-sm font-semibold text-[#17714a]">Start with your campus</p>
+                <h2 className="mt-3 font-[family-name:var(--font-sign)] text-[clamp(2.25rem,4vw,3.8rem)] font-semibold leading-none tracking-[-0.05em]">
+                  Popular student areas
+                </h2>
+              </div>
+              <p className="max-w-[40ch] text-sm leading-6 text-[#587065]">
+                Jump into the map around major university neighborhoods in all four beta cities.
+              </p>
+            </div>
+            <div className="mt-10 grid border-y border-[#173f2d]/15 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ["NUST", "Islamabad", "/discover?city=islamabad&mode=city"],
+                ["RMU", "Rawalpindi", "/discover?city=rawalpindi&mode=city"],
+                ["LUMS", "Lahore", "/discover?city=lahore&mode=city"],
+                ["NED", "Karachi", "/discover?city=karachi&mode=city"],
+              ].map(([campus, area, href], index) => (
+                <Link
+                  key={campus}
+                  href={href}
+                  className="group flex items-center justify-between border-b border-[#173f2d]/15 py-5 transition-colors hover:bg-[#e4efe7] sm:px-5 sm:[&:nth-child(odd)]:border-r lg:border-b-0 lg:border-r lg:first:pl-0 lg:last:border-r-0 lg:last:pr-0"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="grid size-9 place-items-center rounded-full bg-[#e4efe7] text-[#17714a] transition-colors group-hover:bg-white">
+                      <GraduationCap className="size-4" />
+                    </span>
+                    <span>
+                      <span className="block font-semibold tracking-[-0.02em]">{campus}</span>
+                      <span className="block text-xs text-[#6a7f75]">{area}</span>
+                    </span>
+                  </span>
+                  <span className="font-[family-name:var(--font-mono)] text-xs text-[#6a7f75]">
+                    0{index + 1}
+                  </span>
+                </Link>
+              ))}
+            </div>
           </Reveal>
         </div>
+      </section>
+
+      <section className="bg-[#edc75e]">
+        <div className={`${shell} grid gap-10 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-end`}>
+          <Reveal>
+            <Building2 className="size-9 text-[#123f2c]" strokeWidth={1.6} />
+            <h2 className="mt-6 max-w-[13ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
+              Have beds to fill?
+            </h2>
+            <p className="mt-5 max-w-[48ch] leading-7 text-[#3e472c]">
+              Put your hostel where students are already looking. Publish the rent, pin the exact
+              location, and receive calls or WhatsApp messages directly.
+            </p>
+          </Reveal>
+          <Reveal index={1} className="lg:justify-self-end">
+            <Link
+              href="/owner"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-6 text-sm font-semibold text-white transition hover:bg-[#0b3020]"
+            >
+              List your hostel
+              <ArrowUpRight className="size-4" />
+            </Link>
+              <p className="mt-4 flex items-center gap-2 text-xs font-medium text-[#4f5738]">
+              <MessageCircle className="size-4" /> Free during the city beta
+            </p>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className={`${shell} py-20 sm:py-24`}>
+        <Reveal>
+          <div className="flex flex-col gap-8 border-b border-[#173f2d]/15 pb-14 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-[#17714a]">Growing city by city</p>
+              <h2 className="mt-3 font-[family-name:var(--font-sign)] text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Islamabad, Rawalpindi, Lahore &amp; Karachi.</h2>
+            </div>
+            <Link href="/cities" className="inline-flex items-center gap-2 text-sm font-bold text-[#123f2c]">
+              See city coverage <ArrowUpRight className="size-4" />
+            </Link>
+          </div>
+        </Reveal>
       </section>
     </div>
   );

@@ -63,7 +63,7 @@ export default async function CityPage({ params }: Props) {
   ]);
 
   const discoverHref =
-    twin && slug === "islamabad"
+    twin
       ? `/discover?city=islamabad%2Crawalpindi`
       : `/discover?city=${encodeURIComponent(slug)}`;
 
@@ -101,7 +101,7 @@ export default async function CityPage({ params }: Props) {
           >
             {twin.name}
           </Link>
-          {slug === "islamabad" && open ? (
+          {twin && open ? (
             <>
               {" "}
               ·{" "}
@@ -116,7 +116,7 @@ export default async function CityPage({ params }: Props) {
         </p>
       )}
 
-      <dl className="mt-10 grid grid-cols-3 gap-4 border-y border-[var(--border)] py-6">
+      <dl className="mt-10 grid grid-cols-2 gap-6 border-y border-[var(--border)] py-6 sm:grid-cols-3 sm:gap-4">
         <div>
           <dt className="text-xs uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Status</dt>
           <dd className="mt-1 font-medium tracking-[-0.02em] capitalize text-[var(--color-ink)]">
@@ -180,11 +180,13 @@ export default async function CityPage({ params }: Props) {
           <h2 className="hh-section-title text-xl">Universities</h2>
           <ul className="mt-3 border-t border-[var(--border)]">
             {universities.map((u) => (
-              <li
-                key={u.id}
-                className="border-b border-[var(--border)] py-3 text-[var(--color-ink)]"
-              >
-                {u.name}
+              <li key={u.id} className="border-b border-[var(--border)]">
+                <Link
+                  href={`/discover?city=${encodeURIComponent(slug)}&universityId=${u.id}&mode=city`}
+                  className="hh-row flex items-center justify-between text-[var(--color-ink)]"
+                >
+                  {u.name}<span aria-hidden>↗</span>
+                </Link>
               </li>
             ))}
           </ul>
@@ -196,9 +198,13 @@ export default async function CityPage({ params }: Props) {
           <h2 className="hh-section-title text-xl">Areas</h2>
           <p className="mt-2 flex flex-wrap gap-2">
             {areas.map((a) => (
-              <span key={a.id} className="hh-chip">
+              <Link
+                key={a.id}
+                href={`/discover?city=${encodeURIComponent(slug)}&areaId=${a.id}&mode=city`}
+                className="hh-chip min-h-11 px-4"
+              >
                 {a.name}
-              </span>
+              </Link>
             ))}
           </p>
         </section>

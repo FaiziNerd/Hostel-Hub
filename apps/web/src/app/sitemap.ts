@@ -21,9 +21,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: c.launchStatus === "planned" ? 0.4 : 0.85,
     }));
   } catch {
-    cityRoutes = [
-      { url: `${SITE_URL}/cities/islamabad`, changeFrequency: "weekly", priority: 0.85 },
-    ];
+    cityRoutes = ["islamabad", "rawalpindi", "lahore", "karachi"].map((slug) => ({
+      url: `${SITE_URL}/cities/${slug}`,
+      changeFrequency: "weekly" as const,
+      priority: 0.85,
+    }));
   }
 
   return [...staticRoutes, ...cityRoutes];

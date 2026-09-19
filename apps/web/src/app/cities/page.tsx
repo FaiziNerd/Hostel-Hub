@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowUpRight, MapPinned } from "lucide-react";
 import { serverApi } from "@/lib/server-api";
 import { PageShell } from "@/components/page-shell";
 
 export const metadata: Metadata = {
   title: "Cities - Hostel Hub",
   description:
-    "Student hostel discovery by city in Pakistan. Islamabad is in beta; more cities are planned.",
+    "Student hostel discovery across Islamabad, Rawalpindi, Lahore, and Karachi.",
 };
 
 function statusLabel(status: string) {
@@ -29,10 +30,15 @@ export default async function CitiesIndexPage() {
 
   return (
     <PageShell width="content">
-      <h1 className="hh-page-title">Cities</h1>
-      <p className="hh-page-lede">
-        Hostel Hub rolls out city by city. Search only opens when a city has enough listings.
-      </p>
+      <header className="hh-page-header">
+        <p className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#17714a]">
+          <MapPinned className="size-4" /> Pakistan, city by city
+        </p>
+        <h1 className="hh-page-title">Find your city.</h1>
+        <p className="hh-page-lede">
+          Browse beta listings in Islamabad, Rawalpindi, Lahore, and Karachi. More cities will follow as useful inventory grows.
+        </p>
+      </header>
 
       {error && (
         <p className="hh-error mt-6" role="alert">
@@ -40,20 +46,23 @@ export default async function CitiesIndexPage() {
         </p>
       )}
 
-      <section className="mt-10">
+      <section className="mt-14">
         <h2 className="hh-section-title">Open now</h2>
-        <div className="mt-3 border-t border-[var(--border)]">
+        <div className="mt-5 border-t border-[var(--border)]">
           {open.length === 0 && !error && (
             <p className="hh-empty mt-3">No cities open for search yet.</p>
           )}
           {open.map((c) => (
-            <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row">
-              <div className="flex items-baseline justify-between gap-4">
-                <div>
-                  <p className="font-medium tracking-[-0.02em] text-[var(--color-ink)]">{c.name}</p>
+            <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row group">
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
                   <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
                 </div>
-                <span className="hh-tag shrink-0">{statusLabel(c.launchStatus)}</span>
+                <div className="flex items-center gap-4">
+                  <span className="hh-tag shrink-0">{statusLabel(c.launchStatus)}</span>
+                  <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                </div>
               </div>
             </Link>
           ))}
@@ -61,17 +70,20 @@ export default async function CitiesIndexPage() {
       </section>
 
       {planned.length > 0 && (
-        <section className="mt-10">
+        <section className="mt-14">
           <h2 className="hh-section-title">Coming next</h2>
           <div className="mt-3 border-t border-[var(--border)]">
             {planned.map((c) => (
-              <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row">
-                <div className="flex items-baseline justify-between gap-4">
-                  <div>
-                    <p className="font-medium tracking-[-0.02em] text-[var(--color-ink)]">{c.name}</p>
+              <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row group">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
                     <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
                   </div>
-                  <span className="hh-tag hh-tag-warn shrink-0">{statusLabel(c.launchStatus)}</span>
+                  <div className="flex items-center gap-4">
+                    <span className="hh-tag hh-tag-warn shrink-0">{statusLabel(c.launchStatus)}</span>
+                    <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </div>
                 </div>
               </Link>
             ))}

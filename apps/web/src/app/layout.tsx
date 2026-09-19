@@ -29,7 +29,7 @@ const mono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Hostel Hub - Find student hostels in Pakistan",
   description:
-    "Map-based hostel discovery for students. Islamabad first, built to expand city by city.",
+    "Map-based hostel discovery for students across Islamabad, Rawalpindi, Lahore, and Karachi.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,

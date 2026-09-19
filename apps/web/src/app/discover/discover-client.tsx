@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
+import Link from "next/link";
+import { List, Map, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { api, type City, type HostelCard } from "@/lib/api";
 import { HostelListRow } from "@/components/hostel-list-row";
 import { PageHeader, PageShell } from "@/components/page-shell";
+import { StatusBlock } from "@/components/status-block";
+import { buttonVariants } from "@/components/ui/button";
 
 const HostelMap = dynamic(() => import("@/components/hostel-map").then((m) => m.HostelMap), {
   ssr: false,
@@ -24,31 +28,51 @@ function asHostelList(value: unknown): HostelCard[] {
 
 export function DiscoverClient() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [cities, setCities] = useState<City[]>([]);
-  const requestedCity = searchParams.get("city")?.trim().toLowerCase() || "islamabad";
+  const requestedCity = searchParams.get("city")?.trim().toLowerCase() || "";
   const [citySlug, setCitySlug] = useState(requestedCity);
-  const [gender, setGender] = useState("");
+  const [gender, setGender] = useState(searchParams.get("gender") ?? "");
   const [areas, setAreas] = useState<Array<{ id: number; name: string }>>([]);
   const [universities, setUniversities] = useState<Array<{ id: number; name: string }>>([]);
-  const [areaId, setAreaId] = useState("");
-  const [universityId, setUniversityId] = useState("");
-  const [priceMax, setPriceMax] = useState("");
+  const [areaId, setAreaId] = useState(searchParams.get("areaId") ?? "");
+  const [universityId, setUniversityId] = useState(searchParams.get("universityId") ?? "");
+  const [priceMax, setPriceMax] = useState(searchParams.get("priceMax") ?? "");
   const [hostels, setHostels] = useState<HostelCard[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [cityNotice, setCityNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [geoPending, setGeoPending] = useState(true);
-  const [, startTransition] = useTransition();
+  const [searchMode, setSearchMode] = useState<"nearby" | "city">(
+    searchParams.get("mode") === "city" ? "city" : "nearby",
+  );
+  const [mobileView, setMobileView] = useState<"list" | "map">("list");
+  const [selectedHostelId, setSelectedHostelId] = useState<number | null>(null);
 
-  const primarySlug = citySlug.split(",")[0]?.trim() || "islamabad";
+  const primarySlug = citySlug.split(",")[0]?.trim() || cities[0]?.slug || "";
   const isTwinSearch = citySlug.includes(",");
   const hasIslamabad = cities.some((c) => c.slug === "islamabad");
+  const hasRawalpindi = cities.some((c) => c.slug === "rawalpindi");
   const cityInList = cities.some((c) => c.slug === citySlug);
 
   const selectedCity = useMemo(
     () => cities.find((c) => c.slug === primarySlug) ?? null,
     [cities, primarySlug],
   );
+  const hasFilters = Boolean(gender || areaId || universityId || priceMax);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (citySlug) params.set("city", citySlug);
+    if (gender) params.set("gender", gender);
+    if (areaId) params.set("areaId", areaId);
+    if (universityId) params.set("universityId", universityId);
+    if (priceMax) params.set("priceMax", priceMax);
+    params.set("mode", searchMode);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [areaId, citySlug, gender, pathname, priceMax, router, searchMode, universityId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -58,11 +82,17 @@ export function DiscoverClient() {
         if (cancelled) return;
         const list = Array.isArray(data) ? data : [];
         setCities(list);
-        const requestedSlugs = requestedCity.split(",");
-        const isValid = requestedSlugs.every((slug) => list.some((c) => c.slug === slug));
-        setCitySlug(isValid || !list.length ? requestedCity : list[0]!.slug);
-        setAreaId("");
-        setUniversityId("");
+        const requestedSlugs = requestedCity ? requestedCity.split(",") : [];
+        const isValid = requestedSlugs.length > 0 && requestedSlugs.every((slug) => list.some((c) => c.slug === slug));
+        if (isValid) {
+          setCitySlug(requestedCity);
+          setCityNotice(null);
+        } else if (requestedCity && list.length) {
+          setCitySlug(list[0]!.slug);
+          setCityNotice(`“${requestedCity}” is not open for search yet. Showing ${list[0]!.name}.`);
+        } else if (list.length) {
+          setCitySlug((current) => current || list[0]!.slug);
+        }
       })
       .catch((e) => {
         if (!cancelled) setError(e.message);
@@ -73,12 +103,26 @@ export function DiscoverClient() {
   }, [requestedCity]);
 
   useEffect(() => {
+    const slugs = citySlug.split(",").map((slug) => slug.trim()).filter(Boolean);
+    if (slugs.length === 0) return;
     let cancelled = false;
-    Promise.all([api.areas(primarySlug), api.universities(primarySlug)])
-      .then(([nextAreas, nextUniversities]) => {
+    Promise.all(
+      slugs.map(async (slug) => {
+        const [nextAreas, nextUniversities] = await Promise.all([api.areas(slug), api.universities(slug)]);
+        const cityName = cities.find((city) => city.slug === slug)?.name ?? slug;
+        return {
+          areas: nextAreas.map((area) => ({ ...area, name: slugs.length > 1 ? `${area.name} · ${cityName}` : area.name })),
+          universities: nextUniversities.map((university) => ({
+            ...university,
+            name: slugs.length > 1 ? `${university.name} · ${cityName}` : university.name,
+          })),
+        };
+      }),
+    )
+      .then((groups) => {
         if (cancelled) return;
-        setAreas(Array.isArray(nextAreas) ? nextAreas : []);
-        setUniversities(Array.isArray(nextUniversities) ? nextUniversities : []);
+        setAreas(groups.flatMap((group) => group.areas));
+        setUniversities(groups.flatMap((group) => group.universities));
       })
       .catch(() => {
         if (!cancelled) {
@@ -89,12 +133,25 @@ export function DiscoverClient() {
     return () => {
       cancelled = true;
     };
-  }, [primarySlug]);
+  }, [cities, citySlug]);
+
+  useEffect(() => {
+    if (!coords || requestedCity || cities.length === 0) return;
+    const nearest = cities.reduce((best, city) => {
+      const distance = Math.hypot(city.center.lat - coords.lat, city.center.lng - coords.lng);
+      const bestDistance = Math.hypot(best.center.lat - coords.lat, best.center.lng - coords.lng);
+      return distance < bestDistance ? city : best;
+    });
+    setCitySlug(nearest.slug);
+  }, [cities, coords, requestedCity]);
 
   useEffect(() => {
     let cancelled = false;
     const finish = () => {
-      if (!cancelled) setGeoPending(false);
+      if (!cancelled) {
+        setGeoPending(false);
+        setSearchMode("city");
+      }
     };
 
     if (!navigator.geolocation) {
@@ -121,7 +178,7 @@ export function DiscoverClient() {
   }, []);
 
   useEffect(() => {
-    if (geoPending) return;
+    if (geoPending && searchMode === "nearby") return;
 
     let cancelled = false;
     async function load() {
@@ -129,7 +186,7 @@ export function DiscoverClient() {
       setError(null);
       try {
         let data: HostelCard[];
-        const useNearby = coords && !isTwinSearch && !areaId && !universityId;
+        const useNearby = searchMode === "nearby" && coords && !isTwinSearch && !areaId && !universityId;
         if (useNearby) {
           const params = new URLSearchParams({
             lat: String(coords.lat),
@@ -137,7 +194,6 @@ export function DiscoverClient() {
             radius: "8",
             sort: "distance",
           });
-          if (selectedCity && !isTwinSearch) params.set("cityId", String(selectedCity.id));
           if (gender) params.set("gender", gender);
           if (priceMax) params.set("priceMax", priceMax);
           data = asHostelList(await api.nearby(params));
@@ -152,7 +208,7 @@ export function DiscoverClient() {
           data = [];
         }
         if (cancelled) return;
-        startTransition(() => setHostels(data));
+        setHostels(data);
       } catch (e) {
         if (cancelled) return;
         setError(e instanceof Error ? e.message : "Failed to load hostels");
@@ -174,19 +230,31 @@ export function DiscoverClient() {
     isTwinSearch,
     priceMax,
     selectedCity,
+    searchMode,
     universityId,
   ]);
 
-  const mapCenter = coords ?? selectedCity?.center ?? { lat: 33.6844, lng: 73.0479 };
+  function clearFilters() {
+    setGender("");
+    setAreaId("");
+    setUniversityId("");
+    setPriceMax("");
+  }
+
+  const mapCenter =
+    searchMode === "nearby" && coords
+      ? coords
+      : selectedCity?.center ?? cities[0]?.center ?? { lat: 30.3753, lng: 69.3451 };
 
   return (
     <PageShell width="wide">
       <PageHeader
         title="Discover"
+        eyebrow="Find a place that fits"
         lede={
-          geoPending
+          searchMode === "nearby" && geoPending
             ? "Checking your location…"
-            : coords
+            : searchMode === "nearby" && coords
               ? isTwinSearch
                 ? "Showing hostels near you across Islamabad & Rawalpindi (8 km)."
                 : "Showing hostels near you (8 km cap)."
@@ -195,93 +263,92 @@ export function DiscoverClient() {
                 : "Browsing by city. Allow location for nearby results."
         }
         actions={
-          <div className="hh-filters">
-            <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
-              City
-              <select
-                className="hh-field"
-                value={citySlug}
-                onChange={(e) => {
-                  setCitySlug(e.target.value);
-                  setAreaId("");
-                  setUniversityId("");
-                }}
-              >
-                {!cityInList && citySlug !== "islamabad,rawalpindi" && (
-                  <option value={citySlug}>{citySlug}</option>
-                )}
-                {cities.map((c) => (
-                  <option key={c.id} value={c.slug}>
-                    {c.name}
-                  </option>
-                ))}
-                {hasIslamabad && (
-                  <option value="islamabad,rawalpindi">Islamabad &amp; Rawalpindi</option>
-                )}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
-              Gender
-              <select className="hh-field" value={gender} onChange={(e) => setGender(e.target.value)}>
-                <option value="">Any</option>
-                <option value="male">Male</option>
-                <option value="female">Female</option>
-                <option value="mixed">Mixed</option>
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
-              Area
-              <select className="hh-field" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
-                <option value="">Any</option>
-                {areas.map((area) => (
-                  <option key={area.id} value={area.id}>
-                    {area.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
-              University
-              <select
-                className="hh-field"
-                value={universityId}
-                onChange={(e) => setUniversityId(e.target.value)}
-              >
-                <option value="">Any</option>
-                {universities.map((university) => (
-                  <option key={university.id} value={university.id}>
-                    {university.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
-              Max price
-              <select className="hh-field" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}>
-                <option value="">Any</option>
-                <option value="10000">Rs 10,000</option>
-                <option value="15000">Rs 15,000</option>
-                <option value="20000">Rs 20,000</option>
-                <option value="30000">Rs 30,000</option>
-              </select>
-            </label>
-          </div>
+          <fieldset>
+            <legend className="sr-only">Search filters</legend>
+            <div className="mb-4 flex flex-wrap items-center gap-2">
+              <button type="button" className="hh-seg" aria-pressed={searchMode === "nearby"} disabled={!coords} onClick={() => setSearchMode("nearby")}>
+                Near me
+              </button>
+              <button type="button" className="hh-seg" aria-pressed={searchMode === "city"} onClick={() => setSearchMode("city")}>
+                In selected city
+              </button>
+              {hasFilters && (
+                <button type="button" onClick={clearFilters} className="ml-auto inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--color-brand)]">
+                  <RotateCcw className="size-4" /> Clear filters
+                </button>
+              )}
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="flex min-w-0 flex-col text-sm font-medium">
+                City
+                <select className="hh-field" value={citySlug} onChange={(e) => { setCitySlug(e.target.value); setAreaId(""); setUniversityId(""); }}>
+                  {!cityInList && citySlug !== "islamabad,rawalpindi" && <option value={citySlug}>{citySlug}</option>}
+                  {cities.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
+                  {hasIslamabad && hasRawalpindi && <option value="islamabad,rawalpindi">Islamabad &amp; Rawalpindi</option>}
+                </select>
+              </label>
+              <label className="flex min-w-0 flex-col text-sm font-medium">
+                Gender
+                <select className="hh-field" value={gender} onChange={(e) => setGender(e.target.value)}>
+                  <option value="">Any</option><option value="male">Male</option><option value="female">Female</option><option value="mixed">Mixed</option>
+                </select>
+              </label>
+            </div>
+            <details className="mt-3 rounded-2xl border border-[var(--border)] bg-white/55 p-3 open:bg-white/80">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold">
+                <SlidersHorizontal className="size-4" /> More filters {hasFilters && <span className="hh-tag">Active</span>}
+              </summary>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                <label className="text-sm font-medium">Area
+                  <select className="hh-field" value={areaId} onChange={(e) => setAreaId(e.target.value)}>
+                    <option value="">Any</option>{areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
+                  </select>
+                </label>
+                <label className="text-sm font-medium">University
+                  <select className="hh-field" value={universityId} onChange={(e) => setUniversityId(e.target.value)}>
+                    <option value="">Any</option>{universities.map((university) => <option key={university.id} value={university.id}>{university.name}</option>)}
+                  </select>
+                </label>
+                <label className="text-sm font-medium">Max price
+                  <select className="hh-field" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}>
+                    <option value="">Any</option><option value="10000">Rs 10,000</option><option value="15000">Rs 15,000</option><option value="20000">Rs 20,000</option><option value="30000">Rs 30,000</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </fieldset>
         }
       />
 
       {error && (
-        <p className="hh-error mb-6" role="alert">
-          {error}. Start the API (`npm run dev:api`) on port 3001, then refresh.
-        </p>
+        <StatusBlock
+          variant="error"
+          className="mb-6"
+          title="Hostels could not be loaded"
+          action={<Link href="/cities" className={buttonVariants({ variant: "outline", size: "sm" })}>Browse cities</Link>}
+        >
+          Check your connection and try again.
+        </StatusBlock>
       )}
+      {cityNotice && <StatusBlock variant="empty" className="mb-6">{cityNotice}</StatusBlock>}
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:items-start">
-        <div className="order-2 lg:order-1">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-[var(--muted-foreground)]" aria-live="polite">
+          {loading ? "Updating results…" : `${hostels.length} hostel${hostels.length === 1 ? "" : "s"} found`}
+        </p>
+        <div className="flex rounded-full bg-white p-1 shadow-[var(--shadow-border)] md:hidden">
+          <button type="button" className="hh-seg" aria-pressed={mobileView === "list"} onClick={() => setMobileView("list")}><List className="mr-1 size-4" /> List</button>
+          <button type="button" className="hh-seg" aria-pressed={mobileView === "map"} onClick={() => setMobileView("map")}><Map className="mr-1 size-4" /> Map</button>
+        </div>
+      </div>
+
+      <div className="grid gap-6 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] md:items-start lg:gap-8">
+        <div className={`${mobileView === "map" ? "block" : "hidden"} md:order-1 md:block`}>
           <div className="hh-map-sticky">
-            <HostelMap hostels={hostels} center={mapCenter} />
+            <HostelMap hostels={hostels} center={mapCenter} userLocation={coords} selectedHostelId={selectedHostelId} onSelectHostel={setSelectedHostelId} />
           </div>
         </div>
-        <div className="order-1 lg:order-2">
+        <div className={`${mobileView === "list" ? "block" : "hidden"} md:order-2 md:block`}>
           {loading && (
             <div aria-live="polite" aria-busy="true" className="border-t border-[var(--border)]">
               <span className="sr-only">Loading hostels…</span>
@@ -295,14 +362,14 @@ export function DiscoverClient() {
             </div>
           )}
           {!loading && hostels.length === 0 && (
-            <div className="hh-empty">
-              No hostels match these filters. Broaden your area, university, gender, or price.
-            </div>
+            <StatusBlock variant="empty" title="No hostels match" action={hasFilters ? <button type="button" onClick={clearFilters} className={buttonVariants({ variant: "outline", size: "sm" })}>Clear filters</button> : undefined}>
+              Try another area, university, gender, or price range.
+            </StatusBlock>
           )}
-          {!loading && (
+          {!loading && hostels.length > 0 && (
             <div className="border-t border-[var(--border)]">
               {hostels.map((h) => (
-                <HostelListRow key={h.id} hostel={h} />
+                <HostelListRow key={h.id} hostel={h} selected={selectedHostelId === h.id} onSelect={setSelectedHostelId} />
               ))}
             </div>
           )}

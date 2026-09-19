@@ -9,6 +9,8 @@ test("city deep link selects the requested Discover scope", async ({ page }) => 
         data: [
           { id: 1, name: "Islamabad", slug: "islamabad", launchStatus: "beta", center: { lat: 33.68, lng: 73.04 } },
           { id: 2, name: "Rawalpindi", slug: "rawalpindi", launchStatus: "beta", center: { lat: 33.57, lng: 73.01 } },
+          { id: 3, name: "Lahore", slug: "lahore", launchStatus: "beta", center: { lat: 31.52, lng: 74.36 } },
+          { id: 4, name: "Karachi", slug: "karachi", launchStatus: "beta", center: { lat: 24.86, lng: 67.0 } },
         ],
       }),
     }),
@@ -19,17 +21,17 @@ test("city deep link selects the requested Discover scope", async ({ page }) => 
   await page.route("**/api/v1/hostels**", (route) =>
     route.fulfill({ contentType: "application/json", body: JSON.stringify({ success: true, data: [] }) }),
   );
-  await page.goto("/discover?city=islamabad%2Crawalpindi");
+  await page.goto("/discover?city=lahore&mode=city");
   await expect(page.getByRole("heading", { name: "Discover" })).toBeVisible();
-  await expect(page.getByLabel("City")).toHaveValue("islamabad,rawalpindi");
+  await expect(page.getByLabel("City")).toHaveValue("lahore");
 });
 
 test("core routes share Canopy navigation and usable page headings", async ({ page }) => {
   for (const [path, heading] of [
-    ["/", "Hostel Hub"],
-    ["/cities", "Cities"],
+    ["/", "Find your place near campus."],
+    ["/cities", "Find your city."],
     ["/owner", "List your hostel"],
-    ["/privacy", "Privacy"],
+    ["/privacy", "Browse without being tracked around."],
   ] as const) {
     await page.goto(path);
     await expect(page.getByLabel("Hostel Hub home")).toBeVisible();

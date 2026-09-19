@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { PageShell } from "@/components/page-shell";
 import { HostelGalleryManager } from "@/components/hostel-gallery-manager";
+import { StatusBlock } from "@/components/status-block";
 
 const MapPinPicker = dynamic(
   () => import("@/components/map-pin-picker").then((m) => m.MapPinPicker),
@@ -171,6 +172,9 @@ export default function OwnerPage() {
     const password = String(data.get("password") ?? "");
     try {
       if (mode === "register") {
+        if (password !== String(data.get("confirmPassword") ?? "")) {
+          throw new Error("Passwords do not match");
+        }
         await api.register({
           email,
           password,
@@ -256,6 +260,22 @@ export default function OwnerPage() {
       setCreateError("Pick a city");
       return;
     }
+    if (form.name.trim().length < 2 || form.address.trim().length < 5) {
+      setCreateError("Add a hostel name and a complete address.");
+      return;
+    }
+    if (form.phone.replace(/\D/g, "").length < 10) {
+      setCreateError("Enter a valid phone number with at least 10 digits.");
+      return;
+    }
+    if (Number(form.availableBeds) > Number(form.totalBeds)) {
+      setCreateError("Available beds cannot be greater than total beds.");
+      return;
+    }
+    if (!Number.isFinite(Number(form.latitude)) || !Number.isFinite(Number(form.longitude))) {
+      setCreateError("Set a valid location pin on the map.");
+      return;
+    }
     setCreating(true);
     setCreateError(null);
     setCreateOk(null);
@@ -285,10 +305,21 @@ export default function OwnerPage() {
         setPhotoFile(null);
       } else {
         const created = await api.createHostel({ ...payload, cityId });
-        if (photoFile) await api.uploadHostelImage(created.id, photoFile);
+        let photoFailed = false;
+        if (photoFile) {
+          try {
+            await api.uploadHostelImage(created.id, photoFile);
+          } catch {
+            photoFailed = true;
+          }
+        }
         setHostels(await api.ownerHostels());
         await startEdit(created.id);
-        setCreateOk(`Listed “${created.name}”. Add 3–5 photos, then wait for verification.`);
+        setCreateOk(
+          photoFailed
+            ? `Listed “${created.name}”, but the first photo did not upload. Add it again below.`
+            : `Listed “${created.name}”. Add 3–5 photos below, then wait for verification.`,
+        );
       }
     } catch (err) {
       setCreateError(
@@ -311,7 +342,7 @@ export default function OwnerPage() {
       <PageShell width="auth">
         <h1 className="hh-page-title">List your hostel</h1>
         <p className="hh-page-lede">
-          Free listings for Islamabad owners. Students reach you by Call or WhatsApp.
+          Free listings for hostel owners in our beta cities. Students reach you by Call or WhatsApp.
         </p>
 
         <div className="mt-6 flex gap-2 text-sm font-medium tracking-[-0.02em]">
@@ -319,7 +350,7 @@ export default function OwnerPage() {
             type="button"
             className={`hh-seg ${mode === "login" ? "hh-seg-active" : ""}`}
             aria-pressed={mode === "login"}
-            onClick={() => setMode("login")}
+            onClick={() => { setMode("login"); setAuthError(null); }}
           >
             Sign In
           </button>
@@ -327,7 +358,7 @@ export default function OwnerPage() {
             type="button"
             className={`hh-seg ${mode === "register" ? "hh-seg-active" : ""}`}
             aria-pressed={mode === "register"}
-            onClick={() => setMode("register")}
+            onClick={() => { setMode("register"); setAuthError(null); }}
           >
             Create Account
           </button>
@@ -337,11 +368,12 @@ export default function OwnerPage() {
           {mode === "register" && (
             <>
               <Field label="Name" name="name" required />
-              <Field label="Phone" name="phone" type="tel" placeholder="0300 1234567" required />
+              <Field label="Phone" name="phone" type="tel" placeholder="0300 1234567" minLength={10} required />
             </>
           )}
           <Field label="Email" name="email" type="email" required />
           <Field label="Password" name="password" type="password" minLength={8} required />
+          {mode === "register" && <Field label="Confirm password" name="confirmPassword" type="password" minLength={8} required />}
           {authError && (
             <p className="hh-error" role="alert">
               {authError}
@@ -356,9 +388,11 @@ export default function OwnerPage() {
           </button>
         </form>
 
-        <p className="mt-4 text-sm text-[var(--muted-foreground)]">
-          Demo owner: <code>owner@demo.hostelhub.local</code> / <code>DemoOwner123!</code>
-        </p>
+        {process.env.NODE_ENV === "development" && (
+          <p className="mt-4 text-sm text-[var(--muted-foreground)]">
+            Demo owner: <code>owner@demo.hostelhub.local</code> / <code>DemoOwner123!</code>
+          </p>
+        )}
       </PageShell>
     );
   }
@@ -367,8 +401,8 @@ export default function OwnerPage() {
     <PageShell width="dashboard">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="hh-page-title">Owner dashboard</h1>
-          <p className="mt-1 text-[var(--muted-foreground)] tracking-[0.006em]">
+          <h1 className="hh-app-title">Owner dashboard</h1>
+          <p className="mt-1 break-words text-[var(--muted-foreground)] tracking-[0.006em]">
             Signed in as {activeOwner.name} ({activeOwner.email})
             {activeOwner.role === "admin"
               ? " · admin"
@@ -420,14 +454,14 @@ export default function OwnerPage() {
               key={h.id}
               className="hh-row !flex !flex-wrap !items-center !justify-between gap-3 !py-3"
             >
-              <div>
+              <div className="min-w-0 flex-1">
                 <Link
                   href={`/hostels/${h.id}`}
-                  className="font-medium tracking-[-0.02em] transition-[color,filter] duration-[140ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-[var(--muted-foreground)]"
+                  className="block truncate font-medium tracking-[-0.02em] transition-[color,filter] duration-[140ms] ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-[var(--muted-foreground)]"
                 >
                   {h.name}
                 </Link>
-                <p className="hh-nums text-sm text-[var(--muted-foreground)]">
+                <p className="hh-nums break-words text-sm text-[var(--muted-foreground)]">
                   {formatNumber(h.availableBeds)} beds · {formatNumber(h.views)} views (90d) ·{" "}
                   {formatNumber(h.inquiries)} inquiries (90d)
                 </p>
@@ -441,7 +475,7 @@ export default function OwnerPage() {
                 </span>
                 <button
                   type="button"
-                  className={cn(buttonVariants({ variant: "ghost", size: "xs" }), "text-xs")}
+                  className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "text-xs")}
                   onClick={() => void startEdit(h.id)}
                   disabled={editLoading}
                 >
@@ -469,8 +503,12 @@ export default function OwnerPage() {
         <p className="mt-1 text-sm text-[var(--muted-foreground)]">
           Click the map or drag the pin to set the location. Lat/lng fields stay editable.
         </p>
-        <form onSubmit={onSubmitListing} className="mt-4 grid gap-3 hh-panel sm:grid-cols-2">
-          <label className="text-sm sm:col-span-2">
+        <form onSubmit={onSubmitListing} className="mt-4 grid gap-4 pb-24 hh-panel md:grid-cols-2 md:pb-8">
+          <div className="border-b border-[var(--border)] pb-3 md:col-span-2">
+            <h3 className="font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em]">Basics</h3>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">How students will identify and contact your hostel.</p>
+          </div>
+          <label className="text-sm md:col-span-2">
             City
             <select
               className="hh-field"
@@ -519,15 +557,20 @@ export default function OwnerPage() {
             label="Address"
             value={form.address}
             onChange={(v) => setForm({ ...form, address: v })}
-            className="sm:col-span-2"
+            className="md:col-span-2"
             required
           />
-          <FieldInline
-            label="Description"
-            value={form.description}
-            onChange={(v) => setForm({ ...form, description: v })}
-            className="sm:col-span-2"
-          />
+          <label className="text-sm md:col-span-2">
+            Description
+            <textarea
+              className="hh-field min-h-28 resize-y"
+              value={form.description}
+              maxLength={5000}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Describe rooms, meals, house rules, and nearby landmarks."
+            />
+            <span className="mt-1 block text-right text-xs text-[var(--muted-foreground)]">{form.description.length} / 5000</span>
+          </label>
           <FieldInline
             label="Phone"
             type="tel"
@@ -575,14 +618,21 @@ export default function OwnerPage() {
             onChange={(v) => setForm({ ...form, availableBeds: v })}
             required
           />
+          <FieldInline label="Check-in time" type="time" value={form.checkInTime} onChange={(v) => setForm({ ...form, checkInTime: v })} required />
+          <FieldInline label="Check-out time" type="time" value={form.checkOutTime} onChange={(v) => setForm({ ...form, checkOutTime: v })} required />
 
-          <div className="sm:col-span-2">
+          <div className="mt-4 border-b border-[var(--border)] pb-3 md:col-span-2">
+            <h3 className="font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em]">Location</h3>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">Place the pin at the hostel entrance, not just the neighborhood.</p>
+          </div>
+          <div className="md:col-span-2">
             <p className="text-sm font-medium tracking-[-0.02em]">Map pin</p>
             <p className="mt-1 text-xs text-[var(--muted-foreground)]">Tap the map or drag the marker.</p>
             <div className="mt-2">
               <MapPinPicker
                 latitude={pinLat}
                 longitude={pinLng}
+                defaultCenter={selectedCity?.center}
                 onChange={(lat, lng) =>
                   setForm((f) => ({
                     ...f,
@@ -594,24 +644,19 @@ export default function OwnerPage() {
             </div>
           </div>
 
-          <FieldInline
-            label="Latitude"
-            type="number"
-            step="any"
-            value={form.latitude}
-            onChange={(v) => setForm({ ...form, latitude: v })}
-            required
-          />
-          <FieldInline
-            label="Longitude"
-            type="number"
-            step="any"
-            value={form.longitude}
-            onChange={(v) => setForm({ ...form, longitude: v })}
-            required
-          />
+          <details className="rounded-xl border border-[var(--border)] p-3 md:col-span-2">
+            <summary className="cursor-pointer text-sm font-semibold">Advanced coordinates</summary>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <FieldInline label="Latitude" type="number" step="any" value={form.latitude} onChange={(v) => setForm({ ...form, latitude: v })} required />
+              <FieldInline label="Longitude" type="number" step="any" value={form.longitude} onChange={(v) => setForm({ ...form, longitude: v })} required />
+            </div>
+          </details>
 
-          <fieldset className="sm:col-span-2">
+          <div className="mt-4 border-b border-[var(--border)] pb-3 md:col-span-2">
+            <h3 className="font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em]">Features</h3>
+            <p className="mt-1 text-sm text-[var(--muted-foreground)]">Select only what is currently available.</p>
+          </div>
+          <fieldset className="md:col-span-2">
             <legend className="text-sm font-medium tracking-[-0.02em]">Amenities</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {amenities.map((a) => {
@@ -633,7 +678,7 @@ export default function OwnerPage() {
             </div>
           </fieldset>
 
-          <fieldset className="sm:col-span-2">
+          <fieldset className="md:col-span-2">
             <legend className="text-sm font-medium tracking-[-0.02em]">Nearby universities</legend>
             <div className="mt-2 flex flex-wrap gap-2">
               {universities.map((u) => {
@@ -658,7 +703,7 @@ export default function OwnerPage() {
           </fieldset>
 
           {!isEditing && (
-            <label className="text-sm sm:col-span-2">
+            <label className="text-sm md:col-span-2">
               First photo (optional)
               <input
                 type="file"
@@ -677,25 +722,13 @@ export default function OwnerPage() {
             />
           )}
 
-          {createError && (
-            <p className="hh-error sm:col-span-2" role="alert">
-              {createError}
-            </p>
-          )}
-          {createOk && (
-            <p
-              className="text-sm text-[var(--color-pale-green-ink)] sm:col-span-2"
-              role="status"
-              aria-live="polite"
-            >
-              {createOk}
-            </p>
-          )}
+          {createError && <StatusBlock variant="error" className="md:col-span-2">{createError}</StatusBlock>}
+          {createOk && <StatusBlock variant="success" className="md:col-span-2">{createOk}</StatusBlock>}
 
           <button
             type="submit"
             disabled={creating || editLoading}
-            className={cn(buttonVariants(), "sm:col-span-2")}
+            className={cn(buttonVariants(), "sticky bottom-3 z-20 shadow-lg md:col-span-2 md:static md:shadow-none")}
           >
             {creating
               ? isEditing

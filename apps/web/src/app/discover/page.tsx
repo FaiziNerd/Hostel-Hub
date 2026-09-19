@@ -12,8 +12,8 @@ function DiscoverFallback() {
           <div className="hh-filters">
             <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">
               City
-              <select className="hh-field" defaultValue="islamabad">
-                <option value="islamabad">Islamabad</option>
+              <select className="hh-field" defaultValue="" disabled>
+                <option value="">Loading cities…</option>
               </select>
             </label>
             <label className="flex min-w-0 flex-col text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)]">

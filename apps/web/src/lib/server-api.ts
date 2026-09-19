@@ -59,6 +59,7 @@ export type HostelListItem = {
   isVerified: boolean;
   citySlug: string;
   image: string | null;
+  coordinates: { lat: number; lng: number };
 };
 
 export const serverApi = {

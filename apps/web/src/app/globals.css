@@ -7,6 +7,10 @@
 @theme {
   --font-display: var(--font-mono);
   --font-body: "Manrope", "Helvetica Neue", sans-serif;
+  --color-brand: #123f2c;
+  --color-brand-mid: #17714a;
+  --color-brand-soft: #dce9df;
+  --color-owner: #edc75e;
   --color-ink: #0a2618;
   --color-canvas: #f0f6f2;
   --color-surface: #ffffff;
@@ -143,21 +147,28 @@ svg {
 
 /* Shared display / page titles */
 .hh-display {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  -webkit-text-stroke: 0.08px currentColor;
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
 .hh-page-title {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  font-size: clamp(1.875rem, 4vw, 2.25rem);
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.98;
+  font-size: clamp(2.75rem, 7vw, 5rem);
   color: var(--color-ink);
-  -webkit-text-stroke: 0.08px currentColor;
+}
+
+.hh-app-title {
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  font-size: clamp(2rem, 5vw, 3.25rem);
+  color: var(--color-ink);
 }
 
 .hh-page-lede {
@@ -171,10 +182,11 @@ svg {
 }
 
 .hh-section-title {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  font-size: clamp(1.125rem, 2.5vw, 1.25rem);
+  font-family: var(--font-sign);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   color: var(--color-ink);
 }
 
@@ -210,6 +222,90 @@ svg {
 
 .hh-section-coverage {
   background: linear-gradient(180deg, #edf5f0 0%, #e5efe9 100%);
+}
+
+/* Landing page: Islamabad topography and an abstract street map. */
+.hh-home-topography {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.38;
+  background-image:
+    radial-gradient(circle at 73% 8%, rgb(255 255 255 / 0.9), transparent 25%),
+    repeating-radial-gradient(ellipse at 6% 105%, transparent 0 26px, rgb(18 63 44 / 0.1) 27px 28px);
+  mask-image: linear-gradient(to right, #000 0%, transparent 55%, #000 100%);
+}
+
+.hh-map-demo {
+  background-color: #d4e2d5;
+  background-image:
+    linear-gradient(28deg, transparent 0 48%, rgb(255 255 255 / 0.72) 49% 51%, transparent 52%),
+    linear-gradient(112deg, transparent 0 44%, rgb(255 255 255 / 0.68) 45% 47%, transparent 48%),
+    repeating-linear-gradient(0deg, transparent 0 62px, rgb(94 126 107 / 0.13) 63px 64px),
+    repeating-linear-gradient(90deg, transparent 0 78px, rgb(94 126 107 / 0.12) 79px 80px);
+}
+
+.hh-map-demo::before {
+  content: "";
+  position: absolute;
+  inset: 9% 7%;
+  border: 2px solid rgb(255 255 255 / 0.68);
+  border-radius: 46% 54% 32% 68% / 58% 42% 58% 42%;
+  transform: rotate(-9deg);
+}
+
+.hh-map-demo::after {
+  content: "";
+  position: absolute;
+  width: 34%;
+  height: 22%;
+  right: -5%;
+  bottom: 7%;
+  border-radius: 50%;
+  background: #9fc6cc;
+  box-shadow: 0 0 0 10px rgb(255 255 255 / 0.35);
+}
+
+.hh-map-road {
+  position: absolute;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.05);
+  transform-origin: left center;
+}
+
+.hh-map-road-a {
+  width: 72%;
+  left: 6%;
+  top: 63%;
+  transform: rotate(-11deg);
+}
+
+.hh-map-road-b {
+  width: 58%;
+  left: 38%;
+  top: 14%;
+  transform: rotate(73deg);
+}
+
+.hh-map-road-c {
+  width: 48%;
+  left: 8%;
+  top: 28%;
+  transform: rotate(22deg);
+}
+
+.hh-map-pin {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 4px solid white;
+  border-radius: 999px;
+  color: white;
+  background: #ed6a3a;
+  box-shadow: 0 8px 20px rgb(18 63 44 / 0.22);
 }
 
 /* Legacy light-hero helpers kept for other surfaces */
@@ -295,9 +391,34 @@ svg {
 }
 
 .hh-page {
+  position: relative;
+  isolation: isolate;
   margin-inline: auto;
   width: 100%;
-  padding: 1.25rem 1rem 3rem;
+  min-height: 70svh;
+  padding: 3.5rem 1rem 5rem;
+}
+
+.hh-inner-page::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 50%;
+  width: min(100%, 90rem);
+  height: 22rem;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0.55;
+  background:
+    radial-gradient(circle at 85% 0%, rgb(255 255 255 / 0.92), transparent 34%),
+    repeating-radial-gradient(ellipse at 2% 110%, transparent 0 28px, rgb(18 63 44 / 0.08) 29px 30px);
+  mask-image: linear-gradient(#000 0%, transparent 100%);
+}
+
+.hh-page-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
+  padding-bottom: 2rem;
 }
 
 .hh-map-frame {
@@ -309,7 +430,7 @@ svg {
 
 @media (min-width: 640px) {
   .hh-page {
-    padding: 2rem 1.5rem 4rem;
+    padding: 5rem 1.5rem 6rem;
   }
 }
 
@@ -451,10 +572,11 @@ select.hh-field {
 
 /* Panel 8px; nested field 6px with ~20px pad → independent surfaces (pad near 24px) */
 .hh-panel {
-  border: 1px solid var(--border);
-  background: var(--color-surface);
-  border-radius: 14px;
-  padding: 1.25rem 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 13%, transparent);
+  background: color-mix(in srgb, var(--color-surface) 90%, transparent);
+  border-radius: 22px;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 16px 45px rgb(18 63 44 / 0.06);
 }
 
 .hh-panel-enter {
@@ -479,14 +601,20 @@ select.hh-field {
 .hh-row {
   display: block;
   border-bottom: 1px solid var(--border);
-  padding: 1rem 0.1rem;
-  transition-property: background-color;
-  transition-duration: 100ms;
+  padding: 1.15rem 0.75rem;
+  transition-property: background-color, padding-inline;
+  transition-duration: 160ms;
   transition-timing-function: ease-out;
 }
 
 .hh-row:hover {
-  background: color-mix(in srgb, #fff 70%, var(--color-canvas));
+  background: color-mix(in srgb, #fff 52%, var(--color-pale-green));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hh-row:hover {
+    padding-inline: 1rem;
+  }
 }
 
 .hh-row-photo {
@@ -497,10 +625,39 @@ select.hh-field {
   object-fit: cover;
 }
 
+.hh-price {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.925rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--color-brand);
+}
+
 @media (min-width: 640px) {
   .hh-row-photo {
     width: 5.5rem;
     height: 5.5rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .hh-row {
+    padding-inline: 0;
+  }
+
+  .hh-row-photo {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .hh-price {
+    font-size: 0.75rem;
+  }
+
+  .hh-tag {
+    padding-inline: 0.4rem;
+    font-size: 0.6rem;
   }
 }
 
@@ -548,7 +705,7 @@ select.hh-field {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   border-radius: 9999px;
   border: none;
   background: var(--color-surface);
@@ -587,7 +744,8 @@ select.hh-field {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
+  max-width: 100%;
   border-radius: 9999px;
   border: none;
   background: var(--color-pale-green);
@@ -595,6 +753,9 @@ select.hh-field {
   padding: 0.35rem 0.75rem;
   font-size: 0.875rem;
   color: var(--color-pale-green-ink);
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
   transition-property: background-color, color, box-shadow, scale;
   transition-duration: 150ms;
   transition-timing-function: var(--ease-hh);
@@ -716,10 +877,36 @@ select.hh-field {
   text-underline-offset: 2px;
 }
 
+.hh-leaflet-pin {
+  position: relative;
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border: 4px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-owner);
+  box-shadow: 0 7px 16px rgb(18 63 44 / 0.25);
+  transform: rotate(-45deg);
+  transition: scale 160ms var(--ease-hh-out), background-color 160ms ease;
+}
+
+.hh-leaflet-pin::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: var(--color-brand);
+}
+
+.hh-leaflet-pin-selected {
+  background: #ed6a3a;
+  scale: 1.18;
+}
+
 /* Quiet scroll-entry (Reveal). Motionsites-style opacity + rise, no blur. */
 .hh-reveal {
-  opacity: 0;
-  transform: translate3d(0, 8px, 0);
+  opacity: 1;
+  transform: none;
   transition-property: opacity, transform;
   transition-duration: 520ms;
   transition-timing-function: var(--ease-hh-out);
@@ -733,7 +920,8 @@ select.hh-field {
 
 /* Hero stack: quiet mount stagger (MOTION 4). */
 .hh-reveal-hero {
-  transform: translate3d(0, 10px, 0);
+  animation: hh-hero-intro 560ms var(--ease-hh-out) both;
+  animation-delay: calc(80ms + var(--hh-reveal-i, 0) * 90ms);
   transition-duration: 560ms;
   transition-timing-function: var(--ease-hh-out);
   transition-delay: calc(80ms + var(--hh-reveal-i, 0) * 90ms);
@@ -741,6 +929,17 @@ select.hh-field {
 
 .hh-reveal-hero.hh-reveal-visible {
   transform: translate3d(0, 0, 0);
+}
+
+@keyframes hh-hero-intro {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
 }
 
 @keyframes hh-enter {
