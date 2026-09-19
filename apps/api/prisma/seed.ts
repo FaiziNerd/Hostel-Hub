@@ -130,7 +130,7 @@ async function main() {
     ],
   );
 
-  // ---- Lahore (planned) reference data ----
+  // ---- Lahore beta reference data ----
 
   const lahore = await prisma.city.findUniqueOrThrow({ where: { slug: "lahore" } });
 
@@ -160,7 +160,7 @@ async function main() {
     ],
   );
 
-  // ---- Karachi (planned) reference data ----
+  // ---- Karachi beta reference data ----
 
   const karachi = await prisma.city.findUniqueOrThrow({ where: { slug: "karachi" } });
 
@@ -190,7 +190,7 @@ async function main() {
     ],
   );
 
-  // ---- Rawalpindi (planned) reference data ----
+  // ---- Rawalpindi beta reference data ----
 
   const rawalpindi = await prisma.city.findUniqueOrThrow({ where: { slug: "rawalpindi" } });
 

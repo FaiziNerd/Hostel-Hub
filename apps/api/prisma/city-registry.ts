@@ -51,7 +51,7 @@ export const CITY_REGISTRY: CityConfig[] = [
     provinceCode: "PB",
     centerLat: 33.5651,
     centerLng: 73.0169,
-    launchStatus: "planned",
+    launchStatus: "beta",
     twinCitySlug: "islamabad",
     universities: [
       { name: "Rawalpindi Medical University", slug: "rmu", latitude: 33.6062, longitude: 73.0653 },
@@ -76,7 +76,7 @@ export const CITY_REGISTRY: CityConfig[] = [
     provinceCode: "PB",
     centerLat: 31.5204,
     centerLng: 74.3587,
-    launchStatus: "planned",
+    launchStatus: "beta",
     universities: [
       { name: "LUMS", slug: "lums", latitude: 31.4705, longitude: 74.4101 },
       { name: "FAST-NUCES Lahore", slug: "fast-lahore", latitude: 31.4815, longitude: 74.303 },
@@ -104,7 +104,7 @@ export const CITY_REGISTRY: CityConfig[] = [
     provinceCode: "SD",
     centerLat: 24.8607,
     centerLng: 67.0011,
-    launchStatus: "planned",
+    launchStatus: "beta",
     universities: [
       { name: "University of Karachi", slug: "uok", latitude: 24.9419, longitude: 67.1145 },
       { name: "NED University of Engineering & Technology", slug: "ned", latitude: 24.9318, longitude: 67.1118 },
