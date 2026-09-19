@@ -7,6 +7,7 @@ initSentry();
 
 const app = createApp();
 
-app.listen(env.PORT, () => {
-  logger.info(`API listening on http://localhost:${env.PORT}`);
+// Bind 0.0.0.0 so Railway/Docker healthchecks can reach the process.
+app.listen(env.PORT, "0.0.0.0", () => {
+  logger.info(`API listening on http://0.0.0.0:${env.PORT}`);
 });
