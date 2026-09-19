@@ -3,7 +3,8 @@ npm-debug.log*
 .git
 .github
 .next
-apps/web
+apps/web/*
+!apps/web/package.json
 apps/.data
 apps/api/.data
 apps/api/uploads
