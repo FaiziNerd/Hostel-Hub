@@ -51,11 +51,20 @@ export function DiscoverClient() {
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
   const [selectedHostelId, setSelectedHostelId] = useState<number | null>(null);
 
-  const primarySlug = citySlug.split(",")[0]?.trim() || cities[0]?.slug || "";
-  const isTwinSearch = citySlug.includes(",");
+  const gpsNearestSlug = useMemo(() => {
+    if (!coords || cities.length === 0) return "";
+    return cities.reduce((best, city) => {
+      const distance = Math.hypot(city.center.lat - coords.lat, city.center.lng - coords.lng);
+      const bestDistance = Math.hypot(best.center.lat - coords.lat, best.center.lng - coords.lng);
+      return distance < bestDistance ? city : best;
+    }).slug;
+  }, [cities, coords]);
+  const resolvedCitySlug = requestedCity || citySlug || gpsNearestSlug;
+  const primarySlug = resolvedCitySlug.split(",")[0]?.trim() || cities[0]?.slug || "";
+  const isTwinSearch = resolvedCitySlug.includes(",");
   const hasIslamabad = cities.some((c) => c.slug === "islamabad");
   const hasRawalpindi = cities.some((c) => c.slug === "rawalpindi");
-  const cityInList = cities.some((c) => c.slug === citySlug);
+  const cityInList = cities.some((c) => c.slug === resolvedCitySlug);
 
   const selectedCity = useMemo(
     () => cities.find((c) => c.slug === primarySlug) ?? null,
@@ -65,14 +74,14 @@ export function DiscoverClient() {
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (citySlug) params.set("city", citySlug);
+    if (resolvedCitySlug) params.set("city", resolvedCitySlug);
     if (gender) params.set("gender", gender);
     if (areaId) params.set("areaId", areaId);
     if (universityId) params.set("universityId", universityId);
     if (priceMax) params.set("priceMax", priceMax);
     params.set("mode", searchMode);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [areaId, citySlug, gender, pathname, priceMax, router, searchMode, universityId]);
+  }, [areaId, gender, pathname, priceMax, resolvedCitySlug, router, searchMode, universityId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +112,7 @@ export function DiscoverClient() {
   }, [requestedCity]);
 
   useEffect(() => {
-    const slugs = citySlug.split(",").map((slug) => slug.trim()).filter(Boolean);
+    const slugs = resolvedCitySlug.split(",").map((slug) => slug.trim()).filter(Boolean);
     if (slugs.length === 0) return;
     let cancelled = false;
     Promise.all(
@@ -133,17 +142,7 @@ export function DiscoverClient() {
     return () => {
       cancelled = true;
     };
-  }, [cities, citySlug]);
-
-  useEffect(() => {
-    if (!coords || requestedCity || cities.length === 0) return;
-    const nearest = cities.reduce((best, city) => {
-      const distance = Math.hypot(city.center.lat - coords.lat, city.center.lng - coords.lng);
-      const bestDistance = Math.hypot(best.center.lat - coords.lat, best.center.lng - coords.lng);
-      return distance < bestDistance ? city : best;
-    });
-    setCitySlug(nearest.slug);
-  }, [cities, coords, requestedCity]);
+  }, [cities, resolvedCitySlug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -197,8 +196,8 @@ export function DiscoverClient() {
           if (gender) params.set("gender", gender);
           if (priceMax) params.set("priceMax", priceMax);
           data = asHostelList(await api.nearby(params));
-        } else if (citySlug) {
-          const params = new URLSearchParams({ citySlug, sort: "rating" });
+        } else if (resolvedCitySlug) {
+          const params = new URLSearchParams({ citySlug: resolvedCitySlug, sort: "rating" });
           if (gender) params.set("gender", gender);
           if (areaId) params.set("areaId", areaId);
           if (universityId) params.set("universityId", universityId);
@@ -224,7 +223,7 @@ export function DiscoverClient() {
   }, [
     areaId,
     coords,
-    citySlug,
+    resolvedCitySlug,
     gender,
     geoPending,
     isTwinSearch,
@@ -281,8 +280,8 @@ export function DiscoverClient() {
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col text-sm font-medium">
                 City
-                <select className="hh-field" value={citySlug} onChange={(e) => { setCitySlug(e.target.value); setAreaId(""); setUniversityId(""); }}>
-                  {!cityInList && citySlug !== "islamabad,rawalpindi" && <option value={citySlug}>{citySlug}</option>}
+                <select className="hh-field" value={resolvedCitySlug} onChange={(e) => { setCitySlug(e.target.value); setAreaId(""); setUniversityId(""); }}>
+                  {!cityInList && resolvedCitySlug !== "islamabad,rawalpindi" && <option value={resolvedCitySlug}>{resolvedCitySlug}</option>}
                   {cities.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
                   {hasIslamabad && hasRawalpindi && <option value="islamabad,rawalpindi">Islamabad &amp; Rawalpindi</option>}
                 </select>
