@@ -28,7 +28,7 @@ const steps = [
 export default function HomePage() {
   return (
     <div className="min-h-dvh bg-[#f4f7f2] text-[#10281d]">
-      <section className="relative overflow-hidden bg-[#dce9df] md:min-h-[min(900px,100svh)]">
+      <section className="relative overflow-hidden bg-[var(--color-canvas)] md:min-h-[min(900px,100svh)]">
         <div className="hh-home-topography" aria-hidden />
         <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-[0.9fr_1.1fr] md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
           <div className="max-w-xl">
