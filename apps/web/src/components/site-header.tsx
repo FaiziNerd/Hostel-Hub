@@ -85,6 +85,8 @@ export function SiteHeader() {
 
   return (
     <header
+      // Named so page transitions leave the header still (see globals.css).
+      style={{ viewTransitionName: "site-header" }}
       className={`${isHome ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b transition-[background-color,border-color] duration-300 ${
         transparent
           ? "border-transparent bg-transparent"
@@ -130,7 +132,8 @@ export function SiteHeader() {
                 {active && (
                   <span
                     aria-hidden
-                    className="hh-nav-pill absolute inset-0 -z-10 rounded-full bg-[#123f2c]"
+                    style={{ viewTransitionName: "nav-pill" }}
+                    className="absolute inset-0 -z-10 rounded-full bg-[#123f2c]"
                   />
                 )}
                 {l.label}
