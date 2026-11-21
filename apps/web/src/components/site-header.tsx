@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
 const nav = [
+  { href: "/", label: "Home" },
   { href: "/discover", label: "Discover" },
   { href: "/cities", label: "Cities" },
   { href: "/privacy", label: "Privacy" },
