@@ -33,19 +33,13 @@ export default function HomePage() {
         <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-[0.9fr_1.1fr] md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
           <div className="max-w-xl">
             <Reveal variant="hero">
-              <p className="inline-flex items-center gap-2 rounded-full border border-[#174c34]/15 bg-white/70 px-3 py-1.5 text-xs font-semibold text-[#174c34] backdrop-blur">
-                <span className="size-2 rounded-full bg-[#ed6a3a]" />
-                Four cities are live in beta
-              </p>
-            </Reveal>
-            <Reveal variant="hero" index={1}>
-              <h1 className="mt-6 font-[family-name:var(--font-sign)] text-[clamp(2.65rem,6.3vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.06em] sm:leading-[0.9] md:leading-[0.87]">
+              <h1 className="font-[family-name:var(--font-sign)] text-[clamp(2.65rem,6.3vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.06em] sm:leading-[0.9] md:leading-[0.87]">
                 Find your place
                 <br />
                 near campus.
               </h1>
             </Reveal>
-            <Reveal variant="hero" index={2}>
+            <Reveal variant="hero" index={1}>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/discover"
