@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 
 const nav = [
   { href: "/discover", label: "Discover" },
@@ -25,8 +26,29 @@ const noopSubscribe = () => () => {};
 const getMounted = () => true;
 const getMountedServer = () => false;
 
+/** Where Back goes when there is no in-site history (page opened from a link). */
+function parentPath(pathname: string) {
+  if (pathname.startsWith("/hostels/")) return "/discover";
+  if (pathname.startsWith("/cities/")) return "/cities";
+  return "/";
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
+  const router = useRouter();
+
+  // Count client-side navigations: after the first page, browser history holds
+  // a screen from this site, so Back can safely use router.back().
+  const firstPath = useRef(pathname);
+  const navigatedInSite = useRef(false);
+  useEffect(() => {
+    if (pathname !== firstPath.current) navigatedInSite.current = true;
+  }, [pathname]);
+
+  function goBack() {
+    if (navigatedInSite.current) router.back();
+    else router.push(parentPath(pathname));
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const mounted = useSyncExternalStore(noopSubscribe, getMounted, getMountedServer);
 
@@ -69,13 +91,26 @@ export function SiteHeader() {
       }`}
     >
       <div className="mx-auto grid h-[4.25rem] w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
-        <Link
-          href="/"
-          className="justify-self-start whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em] text-[#10281d] transition-opacity hover:opacity-70"
-          aria-label="Hostel Hub home"
-        >
-          Hostel Hub
-        </Link>
+        <div className="flex min-w-0 items-center gap-1.5 justify-self-start">
+          {/* Mobile only: phones have no visible nav links, so give them a way back. */}
+          {!isHome && !menuOpen && (
+            <button
+              type="button"
+              onClick={goBack}
+              aria-label="Go back"
+              className="-ml-2 inline-flex size-10 shrink-0 items-center justify-center rounded-full text-[#123f2c] transition-colors hover:bg-[#123f2c] hover:text-white focus-visible:bg-[#123f2c] focus-visible:text-white md:hidden"
+            >
+              <ArrowLeft className="size-5" />
+            </button>
+          )}
+          <Link
+            href="/"
+            className="whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em] text-[#10281d] transition-opacity hover:opacity-70"
+            aria-label="Hostel Hub home"
+          >
+            Hostel Hub
+          </Link>
+        </div>
 
         <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium tracking-[-0.02em] md:col-start-2 md:flex">
           {nav.map((l) => (
