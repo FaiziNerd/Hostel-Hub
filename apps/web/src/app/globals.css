@@ -1229,7 +1229,7 @@ select.hh-field {
   position: fixed;
   inset: 0;
   z-index: 40; /* under the header (z-50) so its Close button stays usable */
-  padding-top: 4.5rem; /* header bar height */
+  padding-top: 4.25rem; /* header bar height (site-header h-[4.25rem]) */
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--color-canvas);

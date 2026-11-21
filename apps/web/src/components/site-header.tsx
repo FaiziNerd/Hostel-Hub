@@ -49,66 +49,55 @@ export function SiteHeader() {
   }, [menuOpen]);
   const scrolled = useSyncExternalStore(subscribeScroll, getScrolled, getScrolledServer);
   const isHome = pathname === "/";
-  // Home starts with a transparent bar over the hero; once you scroll (or open
-  // the menu) it switches to the same solid bar as every other page.
-  const cinematic = isHome && !scrolled && !menuOpen;
+  // One bar design everywhere. Only the background changes: transparent while
+  // sitting on top of the home hero, solid canvas once you scroll or open the menu.
+  const transparent = isHome && !scrolled && !menuOpen;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
+  // Outlined pill shared by Owner login and the mobile Menu button; it fills
+  // dark green on hover, like Browse by city on the home page.
+  const pill =
+    "inline-flex min-h-10 items-center justify-center rounded-full border border-[#123f2c]/25 px-4 text-sm font-semibold tracking-[-0.02em] text-[#123f2c] transition-colors duration-200 hover:border-[#123f2c] hover:bg-[#123f2c] hover:text-white focus-visible:border-[#123f2c] focus-visible:bg-[#123f2c] focus-visible:text-white";
+
   return (
     <header
-      className={`${isHome ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${
-        cinematic
-          ? "pointer-events-none border-transparent"
-          : "border-[var(--border)] bg-[color-mix(in_srgb,var(--color-canvas)_86%,white)] backdrop-blur-md"
+      className={`${isHome ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b transition-[background-color,border-color] duration-300 ${
+        transparent
+          ? "border-transparent bg-transparent"
+          : "border-[#173f2d]/10 bg-[color-mix(in_srgb,var(--color-canvas)_88%,transparent)] backdrop-blur-md"
       }`}
     >
-      <div className={`pointer-events-auto mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr] ${cinematic ? "pt-[max(1.25rem,env(safe-area-inset-top))] sm:pt-6" : "py-3"}`}>
+      <div className="mx-auto grid h-[4.25rem] w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr]">
         <Link
           href="/"
-          className="flex shrink-0 items-center justify-self-start gap-2.5 text-[var(--color-ink)] transition-opacity hover:opacity-70"
+          className="justify-self-start whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em] text-[#10281d] transition-opacity hover:opacity-70"
           aria-label="Hostel Hub home"
         >
-          <span className="whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em]">
-            Hostel Hub
-          </span>
+          Hostel Hub
         </Link>
 
-        <nav
-          aria-label="Primary"
-          className={`hidden items-center justify-center text-sm font-medium tracking-[-0.02em] text-[var(--color-ink)] md:col-start-2 md:flex ${
-            cinematic ? "gap-7" : "gap-1 rounded-full border border-emerald-900/10 bg-white/90 px-2 py-1.5 shadow-[0_4px_24px_rgba(16,185,129,0.06)] backdrop-blur-md"
-          }`}
-        >
+        <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium tracking-[-0.02em] md:col-start-2 md:flex">
           {nav.map((l) => (
             <Link
               key={l.href}
               href={l.href}
               aria-current={isActive(l.href) ? "page" : undefined}
-              className={`text-[var(--muted-foreground)] transition-colors duration-150 hover:text-[var(--color-ink)] ${
-                cinematic ? "py-2" : "rounded-full px-3.5 py-2 hover:bg-[var(--accent)] aria-[current=page]:bg-[var(--accent)]"
-              }`}
+              className="py-2 text-[#587065] decoration-[#123f2c] decoration-2 underline-offset-[10px] transition-colors duration-150 hover:text-[#10281d] aria-[current=page]:text-[#10281d] aria-[current=page]:underline"
             >
               {l.label}
             </Link>
           ))}
         </nav>
 
-        <div className="col-start-2 flex items-center justify-self-end gap-2 md:col-start-3">
-          <Link
-            href="/owner"
-            className={`hidden rounded-full px-4 py-2 text-sm font-medium tracking-[-0.02em] transition-colors md:inline-flex ${
-              cinematic
-                ? "bg-[#123f2c] !text-white hover:bg-[#0b3020]"
-                : "bg-[#edc75e] text-[#123f2c] shadow-[var(--shadow-border)] hover:bg-[#f4d87f]"
-            }`}
-          >
-            Owner Login
+        <div className="col-start-2 flex items-center justify-self-end md:col-start-3">
+          <Link href="/owner" className={`${pill} hidden md:inline-flex`}>
+            Owner login
           </Link>
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-sm font-semibold tracking-[-0.02em] text-[var(--color-ink)] shadow-[var(--shadow-border)] md:hidden"
+            className={`${pill} md:hidden`}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
           >
