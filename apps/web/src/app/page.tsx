@@ -3,7 +3,6 @@ import {
   ArrowUpRight,
   Building2,
   GraduationCap,
-  MessageCircle,
   Search,
 } from "lucide-react";
 import { Reveal } from "@/components/reveal";
@@ -168,9 +167,6 @@ export default function HomePage() {
               List your hostel
               <ArrowUpRight className="size-4" />
             </Link>
-              <p className="mt-4 flex items-center gap-2 text-xs font-medium text-[#4f5738]">
-              <MessageCircle className="size-4" /> Free during the city beta
-            </p>
           </Reveal>
         </div>
       </section>
