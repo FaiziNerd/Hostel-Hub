@@ -10,38 +10,40 @@ export function configureMapWorker() {
 }
 
 /**
- * Basemap: OpenFreeMap's dark vector style (free, no API key, commercial use
- * allowed; attribution is shown by the map). We recolour a few layers at
- * runtime so it reads like a night map in Hostel Hub's greens: green parks,
- * blue-grey water, quiet roads and spaced-out uppercase area labels.
+ * Basemap: OpenFreeMap's light "positron" vector style (free, no API key,
+ * commercial use allowed; attribution is shown by the map). We recolour a
+ * few layers at runtime to sit in Hostel Hub's palette: off-white canvas,
+ * soft green parks, light blue water, white roads, spaced uppercase labels.
  */
-export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/dark";
+export const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
-/** Shown behind the canvas while tiles load, so there's no white flash. */
-export const MAP_BACKGROUND = "#101412";
+/** Shown behind the canvas while tiles load (matches --color-canvas). */
+export const MAP_BACKGROUND = "#f0f6f2";
 
 type PaintProperty = Parameters<MapLibreMap["setPaintProperty"]>[1];
 
 const paint: Array<[layer: string, property: PaintProperty, value: string | number]> = [
   ["background", "background-color", MAP_BACKGROUND],
-  ["landuse_residential", "fill-color", "#141a17"],
-  ["landcover_wood", "fill-color", "#173022"],
-  ["landuse_park", "fill-color", "#1b3a28"],
-  ["water", "fill-color", "#132a36"],
-  ["waterway", "line-color", "#17323f"],
-  ["building", "fill-color", "#161c19"],
-  ["building", "fill-outline-color", "#1e2622"],
-  ["highway_path", "line-color", "#1d2421"],
-  ["highway_minor", "line-color", "#252c29"],
-  ["highway_major_subtle", "line-color", "#353e39"],
-  ["highway_motorway_subtle", "line-color", "#414b45"],
-  ["highway_name_other", "text-color", "#5d6863"],
-  ["water_name", "text-color", "#4f7385"],
-  ["water_name", "text-halo-color", "#0c0f0d"],
+  ["landuse_residential", "fill-color", "#e9efea"],
+  ["park", "fill-color", "#d3e9d8"],
+  ["landcover_wood", "fill-color", "#d9ebdd"],
+  ["water", "fill-color", "#c8dee8"],
+  ["waterway", "line-color", "#b6d3e0"],
+  ["building", "fill-color", "#e3e9e4"],
+  ["building", "fill-outline-color", "#d6ddd8"],
+  ["highway_path", "line-color", "#e4ebe6"],
+  ["highway_minor", "line-color", "#ffffff"],
+  ["highway_major_casing", "line-color", "#d5ddd7"],
+  ["highway_major_inner", "line-color", "#ffffff"],
+  ["highway_motorway_casing", "line-color", "#cfd8d2"],
+  ["highway-name-minor", "text-color", "#7d8c84"],
+  ["highway-name-major", "text-color", "#6a7f75"],
+  ["water_name_point_label", "text-color", "#4f7d92"],
+  ["water_name_line_label", "text-color", "#4f7d92"],
 ];
 
-const areaLabels = ["place_other", "place_suburb", "place_village"];
-const cityLabels = ["place_town", "place_city", "place_city_large"];
+const areaLabels = ["label_other", "label_village"];
+const cityLabels = ["label_town", "label_city", "label_city_capital"];
 
 function set(map: MapLibreMap, layer: string, run: () => void) {
   // Guard every tweak: if OpenFreeMap renames a layer, the map still renders.
@@ -55,8 +57,8 @@ export function applyMapTheme(map: MapLibreMap) {
   for (const layer of [...areaLabels, ...cityLabels]) {
     const city = cityLabels.includes(layer);
     set(map, layer, () => {
-      map.setPaintProperty(layer, "text-color", city ? "#c9d3cd" : "#8a978f");
-      map.setPaintProperty(layer, "text-halo-color", "#0c0f0d");
+      map.setPaintProperty(layer, "text-color", city ? "#10281d" : "#587065");
+      map.setPaintProperty(layer, "text-halo-color", MAP_BACKGROUND);
       map.setLayoutProperty(layer, "text-transform", "uppercase");
       map.setLayoutProperty(layer, "text-letter-spacing", city ? 0.18 : 0.1);
     });

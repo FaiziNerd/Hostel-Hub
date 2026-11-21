@@ -810,8 +810,8 @@ select.hh-field {
   margin-bottom: 6px;
   border: 4px solid #fff;
   border-radius: 50% 50% 50% 0;
-  background: #34d399;
-  box-shadow: 0 7px 16px rgb(0 0 0 / 0.45);
+  background: #1f9d61;
+  box-shadow: 0 7px 16px rgb(16 40 29 / 0.3);
   transform: rotate(-45deg);
   cursor: grab;
 }
@@ -821,7 +821,7 @@ select.hh-field {
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  background: #0f1412;
+  background: #fff;
 }
 
 /* Quiet scroll-entry (Reveal). Motionsites-style opacity + rise, no blur. */
@@ -1296,9 +1296,10 @@ select.hh-field {
   }
 }
 
-/* ── Map (MapLibre): hostel bubbles on the dark basemap ───────────────────
-   Bubble = photo (or bed icon) in a dark disc, ring coloured by availability:
-   green = beds free, amber = 3 or fewer, grey = full. */
+/* ── Map (MapLibre): hostel bubbles on the light basemap ──────────────────
+   Bubble = photo (or bed icon) in a white disc, ring coloured by availability:
+   green = beds free, amber = 3 or fewer, grey = full. Styles live on the
+   inner element; MapLibre owns the marker wrapper's transform. */
 .hh-bubble {
   --hh-ring: #8a978f;
   position: relative;
@@ -1309,10 +1310,10 @@ select.hh-field {
   padding: 0;
   border: 0;
   border-radius: 9999px;
-  background: #0f1412;
+  background: #fff;
   box-shadow:
-    0 0 0 2.5px var(--hh-ring),
-    0 6px 18px rgb(0 0 0 / 0.45);
+    0 0 0 3px var(--hh-ring),
+    0 6px 16px rgb(16 40 29 / 0.22);
   cursor: pointer;
   transition: transform 160ms var(--ease-hh-out), box-shadow 160ms ease;
 }
@@ -1324,19 +1325,20 @@ select.hh-field {
 }
 
 .hh-bubble-free {
-  --hh-ring: #34d399;
+  --hh-ring: #1f9d61;
 }
 
 .hh-bubble-few {
-  --hh-ring: #f5b544;
+  --hh-ring: #e0a028;
 }
 
 .hh-bubble-full {
-  --hh-ring: #6b7280;
+  --hh-ring: #a3aea8;
 }
 
 .hh-bubble-full .hh-bubble-face {
-  filter: grayscale(1) brightness(0.7);
+  filter: grayscale(1);
+  opacity: 0.7;
 }
 
 .hh-bubble-face {
@@ -1346,7 +1348,8 @@ select.hh-field {
   height: calc(100% - 6px);
   overflow: hidden;
   border-radius: 9999px;
-  color: var(--hh-ring);
+  background: #eef5f0;
+  color: #123f2c;
 }
 
 .hh-bubble-face img {
@@ -1364,19 +1367,19 @@ select.hh-field {
   padding: 0 5px;
   border-radius: 9999px;
   background: var(--hh-ring);
-  color: #0b0f0d;
+  color: #fff;
   font: 700 11px/20px var(--font-mono), monospace;
   text-align: center;
-  box-shadow: 0 0 0 2px #0f1412;
+  box-shadow: 0 0 0 2px #fff;
 }
 
 .hh-bubble-selected {
   z-index: 2;
   transform: scale(1.18);
   box-shadow:
-    0 0 0 2.5px var(--hh-ring),
-    0 0 0 6px rgb(255 255 255 / 0.85),
-    0 10px 24px rgb(0 0 0 / 0.5);
+    0 0 0 3px var(--hh-ring),
+    0 0 0 7px rgb(18 63 44 / 0.18),
+    0 10px 22px rgb(16 40 29 / 0.28);
 }
 
 /* Featured: bigger, with "FEATURED •" text circling the ring. */
@@ -1396,8 +1399,8 @@ select.hh-field {
 }
 
 .hh-bubble-text text {
-  fill: #e8efe9;
-  font: 700 8.5px/1 var(--font-body), sans-serif;
+  fill: #123f2c;
+  font: 800 8.5px/1 var(--font-body), sans-serif;
   letter-spacing: 1.6px;
 }
 
@@ -1407,18 +1410,18 @@ select.hh-field {
   }
 }
 
-/* Cluster: dark disc with a count; tap to zoom in. */
+/* Cluster: brand-green disc with a count; tap to zoom in. */
 .hh-bubble-cluster {
   width: var(--hh-cluster-size, 44px);
   height: var(--hh-cluster-size, 44px);
   border: 0;
   border-radius: 9999px;
-  background: #0f1412;
-  color: #f0f6f2;
+  background: #123f2c;
+  color: #fff;
   font: 700 14px/1 var(--font-mono), monospace;
   box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.22),
-    0 6px 18px rgb(0 0 0 / 0.45);
+    0 0 0 3px #fff,
+    0 6px 16px rgb(16 40 29 / 0.25);
   cursor: pointer;
   transition: transform 160ms var(--ease-hh-out);
 }
@@ -1430,27 +1433,23 @@ select.hh-field {
 }
 
 .hh-map-you {
+  display: block;
   width: 16px;
   height: 16px;
   border-radius: 9999px;
   background: #3b82f6;
   box-shadow:
     0 0 0 3px #fff,
-    0 0 0 9px rgb(59 130 246 / 0.25);
+    0 0 0 9px rgb(59 130 246 / 0.22);
 }
 
-/* Popup card in the same dark palette. */
+/* Popup card: white, like the site's panels. */
 .hh-map-popup-shell .maplibregl-popup-content {
   padding: 12px 14px;
   border-radius: 14px;
-  background: #0f1412;
-  color: #f0f6f2;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 30px rgb(0 0 0 / 0.5);
-}
-
-.hh-map-popup-shell .maplibregl-popup-tip {
-  border-top-color: #0f1412;
-  border-bottom-color: #0f1412;
+  background: #fff;
+  color: #10281d;
+  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.08), 0 12px 28px rgb(16 40 29 / 0.18);
 }
 
 .hh-map-popup {
@@ -1465,39 +1464,26 @@ select.hh-field {
 }
 
 .hh-map-popup span {
-  color: rgb(240 246 242 / 0.65);
+  color: #587065;
   font-size: 12px;
 }
 
 .hh-map-popup a {
   margin-top: 6px;
-  color: #34d399;
+  color: #17714a;
   font-weight: 700;
 }
 
-/* Zoom buttons and attribution, dark to match the basemap. */
+/* Zoom buttons: rounded, soft shadow, same as the site's controls. */
 .hh-map-frame .maplibregl-ctrl-group {
   overflow: hidden;
   border-radius: 12px;
-  background: #0f1412;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
-}
-
-.hh-map-frame .maplibregl-ctrl-group button + button {
-  border-top-color: rgb(255 255 255 / 0.1);
-}
-
-.hh-map-frame .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(1) brightness(0.9);
+  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.1), 0 4px 12px rgb(16 40 29 / 0.08);
 }
 
 .hh-map-frame .maplibregl-ctrl-attrib {
-  background: rgb(15 20 18 / 0.8);
-  color: rgb(240 246 242 / 0.6);
-}
-
-.hh-map-frame .maplibregl-ctrl-attrib a {
-  color: rgb(240 246 242 / 0.75);
+  background: rgb(255 255 255 / 0.8);
+  color: #587065;
 }
 
 @media (prefers-reduced-motion: reduce) {
