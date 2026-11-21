@@ -113,17 +113,30 @@ export function SiteHeader() {
           </Link>
         </div>
 
-        <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-medium tracking-[-0.02em] md:col-start-2 md:flex">
-          {nav.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              aria-current={isActive(l.href) ? "page" : undefined}
-              className="py-2 text-[#587065] decoration-[#123f2c] decoration-2 underline-offset-[10px] transition-colors duration-150 hover:text-[#10281d] aria-[current=page]:text-[#10281d] aria-[current=page]:underline"
-            >
-              {l.label}
-            </Link>
-          ))}
+        <nav aria-label="Primary" className="hidden items-center gap-1 text-sm font-medium tracking-[-0.02em] md:col-start-2 md:flex">
+          {nav.map((l) => {
+            const active = isActive(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative isolate rounded-full px-4 py-2 transition-colors duration-150 ${
+                  active ? "text-white" : "text-[#587065] hover:bg-[#123f2c]/[0.07] hover:text-[#10281d]"
+                }`}
+              >
+                {/* The pill marks the current page. It is its own element so it
+                    can slide between links during page transitions. */}
+                {active && (
+                  <span
+                    aria-hidden
+                    className="hh-nav-pill absolute inset-0 -z-10 rounded-full bg-[#123f2c]"
+                  />
+                )}
+                {l.label}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="col-start-2 flex items-center justify-self-end md:col-start-3">
