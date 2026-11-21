@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { PageShell } from "@/components/page-shell";
 import { buttonVariants } from "@/components/ui/button";
 
@@ -15,13 +14,7 @@ export default function PrivacyPage() {
     <PageShell width="content" className="!block">
       <article>
         <header className="hh-page-header">
-          <p className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#17714a]">
-            <ShieldCheck className="size-4" /> Plain-language privacy
-          </p>
           <h1 className="hh-page-title">Browse without being tracked around.</h1>
-          <p className="hh-page-lede">
-            Hostel Hub is designed for students to discover places without creating an account.
-          </p>
         </header>
 
         <div className="mt-12 max-w-3xl border-t border-[var(--border)]">
