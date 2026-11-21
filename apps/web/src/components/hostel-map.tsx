@@ -29,13 +29,18 @@ function availabilityText(beds: number | undefined) {
 }
 
 /** Hostels closer than this on screen merge into one count bubble. */
-const CLUSTER_PX = 52;
+const CLUSTER_PX = 68;
 /** Past this zoom, always show individual hostels. */
 const MAX_CLUSTER_ZOOM = 16;
 const BED_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>';
 
-/** Builds the DOM for one hostel bubble. Text goes in via textContent, never HTML. */
+/**
+ * Builds the DOM for one hostel pin: the owner's photo (or a bed icon) in a
+ * circle with an availability ring, a free-bed badge, a small tail whose tip
+ * marks the exact spot, and a "Featured" tag on featured listings.
+ * Text goes in via textContent, never HTML.
+ */
 function hostelBubble(h: MapHostel) {
   const status = availability(h.availableBeds);
   const el = document.createElement("button");
@@ -43,20 +48,13 @@ function hostelBubble(h: MapHostel) {
   el.className = `hh-bubble hh-bubble-${status}${h.isFeatured ? " hh-bubble-featured" : ""}`;
   el.setAttribute(
     "aria-label",
-    [h.name, availabilityText(h.availableBeds), `${formatPkr(h.pricePerBed)} per bed`].filter(Boolean).join(", "),
+    [h.name, h.isFeatured ? "featured" : "", availabilityText(h.availableBeds), `${formatPkr(h.pricePerBed)} per bed`]
+      .filter(Boolean)
+      .join(", "),
   );
 
-  if (h.isFeatured) {
-    // Circular "FEATURED" text riding around the ring, like pkevnts.
-    const ring = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    ring.setAttribute("viewBox", "0 0 100 100");
-    ring.setAttribute("class", "hh-bubble-text");
-    ring.setAttribute("aria-hidden", "true");
-    ring.innerHTML =
-      '<defs><path id="hh-ring" d="M50,50 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0"/></defs>' +
-      '<text><textPath href="#hh-ring">FEATURED • FEATURED • FEATURED •</textPath></text>';
-    el.append(ring);
-  }
+  const head = document.createElement("span");
+  head.className = "hh-bubble-head";
 
   const face = document.createElement("span");
   face.className = "hh-bubble-face";
@@ -75,14 +73,26 @@ function hostelBubble(h: MapHostel) {
   } else {
     face.innerHTML = BED_ICON;
   }
-  el.append(face);
+  head.append(face);
 
   if (h.availableBeds != null) {
     const badge = document.createElement("span");
     badge.className = "hh-bubble-badge";
     badge.textContent = h.availableBeds > 0 ? String(h.availableBeds) : "Full";
-    el.append(badge);
+    head.append(badge);
   }
+  el.append(head);
+
+  if (h.isFeatured) {
+    const tag = document.createElement("span");
+    tag.className = "hh-bubble-tag";
+    tag.textContent = "Featured";
+    el.append(tag);
+  }
+
+  const tail = document.createElement("span");
+  tail.className = "hh-bubble-tail";
+  el.append(tail);
   return el;
 }
 
@@ -177,7 +187,18 @@ export function HostelMap({
       popupHostelRef.current = hostel.id;
       // focusAfterOpen off: otherwise the link gets a focus ring on every mouse tap.
       popupRef.current = new Popup({
-        offset: 30,
+        // Pin is anchored at its tail tip, so lift the card above the photo circle.
+        offset: {
+          center: [0, -34],
+          bottom: [0, -68],
+          "bottom-left": [0, -68],
+          "bottom-right": [0, -68],
+          top: [0, 6],
+          "top-left": [0, 6],
+          "top-right": [0, 6],
+          left: [30, -34],
+          right: [-30, -34],
+        },
         closeButton: false,
         focusAfterOpen: false,
         maxWidth: "240px",
@@ -225,7 +246,10 @@ export function HostelMap({
         // our styling lives on an inner element, never on the wrapper.
         const wrapper = document.createElement("div");
         wrapper.append(inner);
-        markers.set(key, new Marker({ element: wrapper }).setLngLat(at).addTo(map));
+        markers.set(
+          key,
+          new Marker({ element: wrapper, anchor: single ? "bottom" : "center" }).setLngLat(at).addTo(map),
+        );
       }
       for (const [key, marker] of markers) {
         if (!seen.has(key)) {

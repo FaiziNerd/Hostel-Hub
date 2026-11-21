@@ -1303,19 +1303,15 @@ select.hh-field {
 .hh-bubble {
   --hh-ring: #8a978f;
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   padding: 0;
   border: 0;
-  border-radius: 9999px;
-  background: #fff;
-  box-shadow:
-    0 0 0 3px var(--hh-ring),
-    0 6px 16px rgb(16 40 29 / 0.22);
+  background: none;
   cursor: pointer;
-  transition: transform 160ms var(--ease-hh-out), box-shadow 160ms ease;
+  transform-origin: 50% 100%; /* grow from the tail tip, which marks the spot */
+  transition: transform 160ms var(--ease-hh-out);
 }
 
 .hh-bubble:hover,
@@ -1336,16 +1332,30 @@ select.hh-field {
   --hh-ring: #a3aea8;
 }
 
-.hh-bubble-full .hh-bubble-face {
-  filter: grayscale(1);
-  opacity: 0.7;
+/* Photo circle: white mat inside a ring in the availability colour. */
+.hh-bubble-head {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 54px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--hh-ring),
+    0 8px 18px rgb(16 40 29 / 0.24);
+}
+
+.hh-bubble-featured .hh-bubble-head {
+  width: 62px;
+  height: 62px;
 }
 
 .hh-bubble-face {
   display: grid;
   place-items: center;
-  width: calc(100% - 6px);
-  height: calc(100% - 6px);
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   border-radius: 9999px;
   background: #eef5f0;
@@ -1358,56 +1368,67 @@ select.hh-field {
   object-fit: cover;
 }
 
+.hh-bubble-full .hh-bubble-face {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+/* Small pointer under the circle; its tip is the hostel's exact location. */
+.hh-bubble-tail {
+  width: 0;
+  height: 0;
+  margin-top: 1px;
+  border-top: 10px solid var(--hh-ring);
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+  filter: drop-shadow(0 3px 2px rgb(16 40 29 / 0.18));
+}
+
 .hh-bubble-badge {
   position: absolute;
-  right: -6px;
-  bottom: -4px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  right: -8px;
+  bottom: -2px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 9999px;
   background: var(--hh-ring);
   color: #fff;
-  font: 700 11px/20px var(--font-mono), monospace;
+  font: 700 11px/22px var(--font-mono), monospace;
   text-align: center;
   box-shadow: 0 0 0 2px #fff;
 }
 
+/* Featured listings: a readable yellow tag on top of the pin. */
+.hh-bubble-tag {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  z-index: 1;
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #edc75e;
+  color: #123f2c;
+  font: 800 9px/1.2 var(--font-body), sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 8px rgb(16 40 29 / 0.18);
+}
+
 .hh-bubble-selected {
   z-index: 2;
-  transform: scale(1.18);
+  transform: scale(1.15);
+}
+
+.hh-bubble-selected .hh-bubble-head {
   box-shadow:
     0 0 0 3px var(--hh-ring),
-    0 0 0 7px rgb(18 63 44 / 0.18),
+    0 0 0 8px rgb(18 63 44 / 0.16),
     0 10px 22px rgb(16 40 29 / 0.28);
-}
-
-/* Featured: bigger, with "FEATURED •" text circling the ring. */
-.hh-bubble-featured {
-  width: 58px;
-  height: 58px;
-}
-
-.hh-bubble-text {
-  position: absolute;
-  inset: -17px;
-  width: calc(100% + 34px);
-  height: calc(100% + 34px);
-  overflow: visible;
-  pointer-events: none;
-  animation: hh-bubble-spin 18s linear infinite;
-}
-
-.hh-bubble-text text {
-  fill: #123f2c;
-  font: 800 8.5px/1 var(--font-body), sans-serif;
-  letter-spacing: 1.6px;
-}
-
-@keyframes hh-bubble-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Cluster: brand-green disc with a count; tap to zoom in. */
@@ -1493,8 +1514,3 @@ select.hh-field {
   color: #587065;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hh-bubble-text {
-    animation: none;
-  }
-}

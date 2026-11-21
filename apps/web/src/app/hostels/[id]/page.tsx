@@ -143,6 +143,18 @@ export default function HostelDetailPage() {
 
   const photo = mediaUrl(hostel.images[0]?.url ?? hostel.image);
 
+  // The map pin shows the owner's primary photo and the real free-bed count
+  // (the detail API nests them under images[] and capacity, not image/availableBeds).
+  const mapPin = {
+    id: hostel.id,
+    name: hostel.name,
+    pricePerBed: hostel.pricing?.perBed ?? hostel.pricePerBed,
+    coordinates: hostel.coordinates,
+    isFeatured: hostel.isFeatured,
+    availableBeds: hostel.capacity?.available ?? hostel.availableBeds,
+    image: (hostel.images.find((img) => img.isPrimary) ?? hostel.images[0])?.url ?? hostel.image ?? null,
+  };
+
   return (
     <PageShell width="content" className="pb-28 sm:pb-12">
       <nav aria-label="Breadcrumb" className="mb-5 flex flex-wrap items-center gap-2 text-sm text-[var(--muted-foreground)]">
@@ -297,7 +309,7 @@ export default function HostelDetailPage() {
           <h2 className="hh-section-title">Location</h2>
           <p className="mt-2 flex items-start gap-2 text-sm text-[var(--muted-foreground)]"><MapPin className="mt-0.5 size-4 shrink-0" /> {hostel.address}, {hostel.city.name}</p>
         </div>
-        <HostelMap hostels={[hostel]} center={hostel.coordinates} />
+        <HostelMap hostels={[mapPin]} center={hostel.coordinates} />
       </section>
 
       <section className="mt-12">
