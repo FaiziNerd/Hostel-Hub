@@ -86,8 +86,7 @@ export default function HomePage() {
         <Reveal>
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
-              <p className="text-sm font-semibold text-[#17714a]">From search to conversation</p>
-              <h2 className="mt-3 max-w-[12ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
+              <h2 className="max-w-[12ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
                 Less hunting. More certainty.
               </h2>
             </div>
