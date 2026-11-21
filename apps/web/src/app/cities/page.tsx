@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight, MapPinned } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { serverApi } from "@/lib/server-api";
 import { PageShell } from "@/components/page-shell";
 
@@ -31,13 +31,7 @@ export default async function CitiesIndexPage() {
   return (
     <PageShell width="content">
       <header className="hh-page-header">
-        <p className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-[#17714a]">
-          <MapPinned className="size-4" /> Pakistan, city by city
-        </p>
         <h1 className="hh-page-title">Find your city.</h1>
-        <p className="hh-page-lede">
-          Browse beta listings in Islamabad, Rawalpindi, Lahore, and Karachi. More cities will follow as useful inventory grows.
-        </p>
       </header>
 
       {error && (
