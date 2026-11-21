@@ -55,7 +55,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SentryInit />
         <PwaRegister />
         <SiteHeader />
-        <main id="main-content" className="min-w-0" tabIndex={-1}>
+        {/* At least one screen tall, so the footer always starts below the fold
+            and only shows once you scroll, even on short pages. */}
+        <main id="main-content" className="min-h-svh min-w-0" tabIndex={-1}>
           {children}
         </main>
         <SiteFooter />

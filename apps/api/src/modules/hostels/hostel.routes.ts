@@ -21,6 +21,9 @@ import { AppError } from "../../shared/http.js";
 import { invalidateCity } from "../../infrastructure/cache/cache-port.js";
 import multer from "multer";
 import * as imageService from "./hostel-images.service.js";
+import { recalculateHostelRating } from "./hostel.service.js";
+import { decideReviewSubmission } from "./review-policy.js";
+import { reviewLimiter } from "../../shared/rate-limits.js";
 
 const ALLOWED_IMAGE_TYPES = new Set<string>(ALLOWED_IMAGE_MIMES);
 
@@ -90,6 +93,7 @@ hostelsPublicRouter.get(
 
 hostelsPublicRouter.post(
   "/:id/reviews",
+  reviewLimiter,
   validate({
     params: z.object({ id: z.coerce.number().int().positive() }),
     body: CreateReviewSchema,
@@ -100,33 +104,37 @@ hostelsPublicRouter.post(
       const hostel = await prisma.hostel.findUnique({ where: { id: hostelId } });
       if (!hostel || !hostel.isActive) throw new AppError(404, "HOSTEL_NOT_FOUND", "Hostel not found");
 
-      const review = await prisma.review.create({
-        data: {
-          hostelId,
-          rating: req.body.rating,
-          comment: req.body.comment,
-          authorName: req.body.authorName,
-          authorEmail: req.body.authorEmail.toLowerCase(),
-        },
+      const authorEmail = req.body.authorEmail.toLowerCase();
+      const prior = await prisma.review.findFirst({
+        where: { hostelId, authorEmail },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, isApproved: true, createdAt: true },
       });
+      const decision = decideReviewSubmission(prior, new Date());
+      if (decision.action === "reject") {
+        throw new AppError(409, "REVIEW_ALREADY_SUBMITTED", decision.message);
+      }
 
-      const agg = await prisma.review.aggregate({
-        where: { hostelId, isApproved: true },
-        _avg: { rating: true },
-        _count: true,
-      });
+      // New and edited reviews always wait for a moderator. The hostel's rating
+      // is only recalculated when one is approved (admin.routes.ts), so a burst
+      // of fake reviews cannot move the public score.
+      const data = {
+        rating: req.body.rating,
+        comment: req.body.comment,
+        authorName: req.body.authorName,
+        isApproved: false,
+      };
+      const review =
+        decision.action === "replace"
+          ? await prisma.review.update({ where: { id: decision.reviewId }, data })
+          : await prisma.review.create({ data: { ...data, hostelId, authorEmail } });
 
-      await prisma.hostel.update({
-        where: { id: hostelId },
-        data: {
-          rating: agg._avg.rating ?? 0,
-          totalReviews: agg._count,
-        },
-      });
+      if (decision.action === "replace" && prior?.isApproved) {
+        await recalculateHostelRating(hostelId);
+        await invalidateCity(hostel.cityId);
+      }
 
-      await invalidateCity(hostel.cityId);
-
-      return ok(res, { id: review.id }, 201);
+      return ok(res, { id: review.id, status: "pending" }, 201);
     } catch (error) {
       next(error);
     }

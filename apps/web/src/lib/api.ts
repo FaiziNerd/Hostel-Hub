@@ -278,7 +278,7 @@ export const api = {
     id: number,
     body: { rating: number; comment?: string; authorName: string; authorEmail: string },
   ) =>
-    request<{ id: number; rating: number }>(`/hostels/${id}/reviews`, {
+    request<{ id: number; status: "pending" }>(`/hostels/${id}/reviews`, {
       method: "POST",
       body: JSON.stringify(body),
     }),

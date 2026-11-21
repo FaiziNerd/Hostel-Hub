@@ -276,3 +276,16 @@ export async function listOwnerHostels(ownerId: number) {
     views: h._count.pageviews,
   }));
 }
+
+/** Recompute a hostel's public rating from approved reviews only. */
+export async function recalculateHostelRating(hostelId: number) {
+  const agg = await prisma.review.aggregate({
+    where: { hostelId, isApproved: true },
+    _avg: { rating: true },
+    _count: true,
+  });
+  await prisma.hostel.update({
+    where: { id: hostelId },
+    data: { rating: agg._avg.rating ?? 0, totalReviews: agg._count },
+  });
+}

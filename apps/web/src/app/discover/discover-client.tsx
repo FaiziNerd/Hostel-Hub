@@ -39,6 +39,10 @@ export function DiscoverClient() {
   const [areaId, setAreaId] = useState(searchParams.get("areaId") ?? "");
   const [universityId, setUniversityId] = useState(searchParams.get("universityId") ?? "");
   const [priceMax, setPriceMax] = useState(searchParams.get("priceMax") ?? "");
+  // Text search over hostel name/address. `qInput` follows the keyboard; `q` is
+  // what we query with, updated after a short pause so we don't fetch per key.
+  const [qInput, setQInput] = useState(searchParams.get("q") ?? "");
+  const [q, setQ] = useState(() => (searchParams.get("q") ?? "").trim());
   const [hostels, setHostels] = useState<HostelCard[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cityNotice, setCityNotice] = useState<string | null>(null);
@@ -71,18 +75,30 @@ export function DiscoverClient() {
     () => cities.find((c) => c.slug === primarySlug) ?? null,
     [cities, primarySlug],
   );
-  const hasFilters = Boolean(gender || areaId || universityId || priceMax);
+  const hasFilters = Boolean(q || gender || areaId || universityId || priceMax);
+
+  useEffect(() => {
+    const next = qInput.trim();
+    if (next === q) return;
+    const timer = setTimeout(() => {
+      setQ(next);
+      // Text search runs per city, so a search switches out of "near me".
+      if (next) setSearchMode("city");
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [qInput, q]);
 
   useEffect(() => {
     const params = new URLSearchParams();
     if (activeCitySlug) params.set("city", activeCitySlug);
+    if (q) params.set("q", q);
     if (gender) params.set("gender", gender);
     if (areaId) params.set("areaId", areaId);
     if (universityId) params.set("universityId", universityId);
     if (priceMax) params.set("priceMax", priceMax);
     params.set("mode", searchMode);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-  }, [activeCitySlug, areaId, gender, pathname, priceMax, router, searchMode, universityId]);
+  }, [activeCitySlug, areaId, gender, pathname, priceMax, q, router, searchMode, universityId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -186,7 +202,7 @@ export function DiscoverClient() {
       setError(null);
       try {
         let data: HostelCard[];
-        const useNearby = searchMode === "nearby" && coords && !isTwinSearch && !areaId && !universityId;
+        const useNearby = searchMode === "nearby" && coords && !isTwinSearch && !areaId && !universityId && !q;
         if (useNearby) {
           const params = new URLSearchParams({
             lat: String(coords.lat),
@@ -199,6 +215,7 @@ export function DiscoverClient() {
           data = asHostelList(await api.nearby(params));
         } else if (activeCitySlug) {
           const params = new URLSearchParams({ citySlug: activeCitySlug, sort: "rating" });
+          if (q) params.set("q", q);
           if (gender) params.set("gender", gender);
           if (areaId) params.set("areaId", areaId);
           if (universityId) params.set("universityId", universityId);
@@ -229,12 +246,15 @@ export function DiscoverClient() {
     geoPending,
     isTwinSearch,
     priceMax,
+    q,
     selectedCity,
     searchMode,
     universityId,
   ]);
 
   function clearFilters() {
+    setQInput("");
+    setQ("");
     setGender("");
     setAreaId("");
     setUniversityId("");
@@ -278,6 +298,17 @@ export function DiscoverClient() {
                 </button>
               )}
             </div>
+            <label className="mb-3 flex min-w-0 flex-col text-sm font-medium">
+              Search
+              <input
+                type="search"
+                className="hh-field"
+                value={qInput}
+                onChange={(e) => setQInput(e.target.value)}
+                placeholder="Hostel name or address"
+                maxLength={100}
+              />
+            </label>
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex min-w-0 flex-col text-sm font-medium">
                 City

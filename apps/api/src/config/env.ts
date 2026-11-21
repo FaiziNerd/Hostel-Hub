@@ -33,6 +33,8 @@ const EnvSchema = z.object({
   ADMIN_EMAIL: z.email(),
   ADMIN_PASSWORD: z.string().min(8),
   ADMIN_NAME: z.string().default("Platform Admin"),
+  /** Proxy hops in front of the API. Unset: 1 in production, none otherwise. */
+  TRUST_PROXY: z.coerce.number().int().min(0).optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
 

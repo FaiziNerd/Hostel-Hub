@@ -104,7 +104,8 @@ Required at process start (`apps/api/src/config/env.ts`):
 - `CORS_ORIGIN` = Vercel URL(s)
 - If `STORAGE_DRIVER=s3`: `S3_BUCKET`, `S3_ENDPOINT`, keys, and `S3_PUBLIC_URL` (boot throws without bucket + public URL)
 
-Recommended: `CACHE_DRIVER=redis` + `REDIS_URL`, `ANALYTICS_RETENTION_DAYS=90`, `SENTRY_DSN`.  
+Recommended: `CACHE_DRIVER=redis` + `REDIS_URL`, `ANALYTICS_RETENTION_DAYS=90`, `SENTRY_DSN`.
+`TRUST_PROXY` defaults to `1` in production, which fits Railway and Render. If the host adds another proxy layer (e.g. Cloudflare in front), raise it, or every visitor shares one rate-limit bucket.  
 If photos stay on disk (not recommended on Railway), set `PUBLIC_BASE_URL` to the public API origin.
 
 ### Web env (Vercel)

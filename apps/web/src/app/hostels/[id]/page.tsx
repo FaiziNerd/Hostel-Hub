@@ -91,9 +91,9 @@ export default function HostelDetailPage() {
         authorEmail: String(data.get("authorEmail") ?? ""),
         comment: String(data.get("comment") ?? "") || undefined,
       });
-      setHostel(await api.hostel(hostel.id));
+      // New reviews wait for moderation, so there is nothing new to refetch yet.
       form.reset();
-      setReviewMessage("Review published. Thanks for sharing your experience.");
+      setReviewMessage("Thanks! Your review will appear once our team has checked it.");
     } catch (e) {
       setReviewMessage(e instanceof Error ? e.message : "Review could not be submitted");
     } finally {
@@ -142,6 +142,18 @@ export default function HostelDetailPage() {
   const whatsapp = hostel.whatsapp ?? hostel.phone;
 
   const photo = mediaUrl(hostel.images[0]?.url ?? hostel.image);
+
+  // The map pin shows the owner's primary photo and the real free-bed count
+  // (the detail API nests them under images[] and capacity, not image/availableBeds).
+  const mapPin = {
+    id: hostel.id,
+    name: hostel.name,
+    pricePerBed: hostel.pricing?.perBed ?? hostel.pricePerBed,
+    coordinates: hostel.coordinates,
+    isFeatured: hostel.isFeatured,
+    availableBeds: hostel.capacity?.available ?? hostel.availableBeds,
+    image: (hostel.images.find((img) => img.isPrimary) ?? hostel.images[0])?.url ?? hostel.image ?? null,
+  };
 
   return (
     <PageShell width="content" className="pb-28 sm:pb-12">
@@ -297,7 +309,7 @@ export default function HostelDetailPage() {
           <h2 className="hh-section-title">Location</h2>
           <p className="mt-2 flex items-start gap-2 text-sm text-[var(--muted-foreground)]"><MapPin className="mt-0.5 size-4 shrink-0" /> {hostel.address}, {hostel.city.name}</p>
         </div>
-        <HostelMap hostels={[hostel]} center={hostel.coordinates} />
+        <HostelMap hostels={[mapPin]} center={hostel.coordinates} />
       </section>
 
       <section className="mt-12">
@@ -311,7 +323,8 @@ export default function HostelDetailPage() {
           </label>
           <label className="text-sm font-medium" htmlFor="review-email">
             Email
-            <input id="review-email" className="hh-field" name="authorEmail" type="email" required />
+            <input id="review-email" className="hh-field" name="authorEmail" type="email" required aria-describedby="review-email-hint" />
+            <span id="review-email-hint" className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">Not shown publicly.</span>
           </label>
           <label className="text-sm font-medium" htmlFor="review-rating">
             Rating
@@ -326,7 +339,7 @@ export default function HostelDetailPage() {
             <textarea id="review-comment" className="hh-field min-h-24 resize-y" name="comment" maxLength={2000} />
           </label>
           <button className={buttonVariants({ className: "sm:w-fit" })} type="submit" disabled={reviewBusy}>
-            {reviewBusy ? "Publishing…" : "Publish review"}
+            {reviewBusy ? "Sending…" : "Submit review"}
           </button>
           {reviewMessage && <p className="text-sm text-[var(--muted-foreground)] sm:col-span-2" role="status">{reviewMessage}</p>}
         </form>

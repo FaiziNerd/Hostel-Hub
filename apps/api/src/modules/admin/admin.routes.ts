@@ -12,6 +12,7 @@ import { AppError } from "../../shared/http.js";
 import { prisma } from "../../infrastructure/prisma.js";
 import { assertCityInScope, moderatedCityIds } from "./moderation.scope.js";
 import { invalidateCity } from "../../infrastructure/cache/cache-port.js";
+import { recalculateHostelRating } from "../hostels/hostel.service.js";
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth);
@@ -300,18 +301,7 @@ adminRouter.post(
         data: { isApproved: req.body.isApproved },
       });
 
-      const agg = await prisma.review.aggregate({
-        where: { hostelId: review.hostelId, isApproved: true },
-        _avg: { rating: true },
-        _count: true,
-      });
-      await prisma.hostel.update({
-        where: { id: review.hostelId },
-        data: {
-          rating: agg._avg.rating ?? 0,
-          totalReviews: agg._count,
-        },
-      });
+      await recalculateHostelRating(review.hostelId);
       await invalidateCity(existing.hostel.cityId);
 
       return ok(res, { id: review.id, isApproved: review.isApproved });

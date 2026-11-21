@@ -52,7 +52,9 @@ html,
 body {
   min-height: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns body into a scroll container, which stops
+     the sticky header from sticking to the viewport. */
+  overflow-x: clip;
 }
 
 body {
@@ -234,78 +236,6 @@ svg {
     radial-gradient(circle at 73% 8%, rgb(255 255 255 / 0.9), transparent 25%),
     repeating-radial-gradient(ellipse at 6% 105%, transparent 0 26px, rgb(18 63 44 / 0.1) 27px 28px);
   mask-image: linear-gradient(to right, #000 0%, transparent 55%, #000 100%);
-}
-
-.hh-map-demo {
-  background-color: #d4e2d5;
-  background-image:
-    linear-gradient(28deg, transparent 0 48%, rgb(255 255 255 / 0.72) 49% 51%, transparent 52%),
-    linear-gradient(112deg, transparent 0 44%, rgb(255 255 255 / 0.68) 45% 47%, transparent 48%),
-    repeating-linear-gradient(0deg, transparent 0 62px, rgb(94 126 107 / 0.13) 63px 64px),
-    repeating-linear-gradient(90deg, transparent 0 78px, rgb(94 126 107 / 0.12) 79px 80px);
-}
-
-.hh-map-demo::before {
-  content: "";
-  position: absolute;
-  inset: 9% 7%;
-  border: 2px solid rgb(255 255 255 / 0.68);
-  border-radius: 46% 54% 32% 68% / 58% 42% 58% 42%;
-  transform: rotate(-9deg);
-}
-
-.hh-map-demo::after {
-  content: "";
-  position: absolute;
-  width: 34%;
-  height: 22%;
-  right: -5%;
-  bottom: 7%;
-  border-radius: 50%;
-  background: #9fc6cc;
-  box-shadow: 0 0 0 10px rgb(255 255 255 / 0.35);
-}
-
-.hh-map-road {
-  position: absolute;
-  height: 5px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.85);
-  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.05);
-  transform-origin: left center;
-}
-
-.hh-map-road-a {
-  width: 72%;
-  left: 6%;
-  top: 63%;
-  transform: rotate(-11deg);
-}
-
-.hh-map-road-b {
-  width: 58%;
-  left: 38%;
-  top: 14%;
-  transform: rotate(73deg);
-}
-
-.hh-map-road-c {
-  width: 48%;
-  left: 8%;
-  top: 28%;
-  transform: rotate(22deg);
-}
-
-.hh-map-pin {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 4px solid white;
-  border-radius: 999px;
-  color: white;
-  background: #ed6a3a;
-  box-shadow: 0 8px 20px rgb(18 63 44 / 0.22);
 }
 
 /* Legacy light-hero helpers kept for other surfaces */
@@ -617,6 +547,28 @@ select.hh-field {
   }
 }
 
+/* Cities index: the hovered (or keyboard-focused) city row inverts to a dark
+   fill with light text. Scoped so other .hh-row lists keep the pale hover. */
+.hh-row.hh-city-row {
+  transition-property: background-color, color, padding-inline;
+}
+
+.hh-row.hh-city-row:hover,
+.hh-row.hh-city-row:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+.hh-city-row:hover .hh-city-name,
+.hh-city-row:focus-visible .hh-city-name {
+  color: #fff;
+}
+
+.hh-city-row:hover .hh-city-meta,
+.hh-city-row:focus-visible .hh-city-meta {
+  color: color-mix(in srgb, #fff 72%, transparent);
+}
+
 .hh-row-photo {
   width: 4.75rem;
   height: 4.75rem;
@@ -849,58 +801,27 @@ select.hh-field {
   }
 }
 
-.leaflet-container {
-  width: 100%;
-  max-width: 100%;
-  font: inherit;
-  touch-action: pan-x pan-y;
-}
-
-.leaflet-control-attribution {
-  font-size: 10px;
-  max-width: 70%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.leaflet-popup-content-wrapper,
-.leaflet-popup-tip {
-  background: var(--color-surface);
-  color: var(--color-ink);
-}
-
-.leaflet-popup-content a {
-  color: var(--color-pale-green-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.hh-leaflet-pin {
+/* Owner pin picker: teardrop pin, tip anchored on the exact spot. */
+.hh-drop-pin {
   position: relative;
   display: block;
   width: 2rem;
   height: 2rem;
+  margin-bottom: 6px;
   border: 4px solid #fff;
   border-radius: 50% 50% 50% 0;
-  background: var(--color-owner);
-  box-shadow: 0 7px 16px rgb(18 63 44 / 0.25);
+  background: #1f9d61;
+  box-shadow: 0 7px 16px rgb(16 40 29 / 0.3);
   transform: rotate(-45deg);
-  transition: scale 160ms var(--ease-hh-out), background-color 160ms ease;
+  cursor: grab;
 }
 
-.hh-leaflet-pin::after {
+.hh-drop-pin::after {
   content: "";
   position: absolute;
   inset: 8px;
   border-radius: 50%;
-  background: var(--color-brand);
-}
-
-.hh-leaflet-pin-selected {
-  background: #ed6a3a;
-  scale: 1.18;
+  background: #fff;
 }
 
 /* Quiet scroll-entry (Reveal). Motionsites-style opacity + rise, no blur. */
@@ -908,9 +829,15 @@ select.hh-field {
   opacity: 1;
   transform: none;
   transition-property: opacity, transform;
-  transition-duration: 520ms;
+  transition-duration: 700ms;
   transition-timing-function: var(--ease-hh-out);
   transition-delay: calc(var(--hh-reveal-i, 0) * 140ms);
+}
+
+/* Set by Reveal only for blocks that start below the fold. */
+.hh-reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
 }
 
 .hh-reveal-visible {
@@ -1133,3 +1060,457 @@ select.hh-field {
     @apply border-border outline-ring/50;
   }
 }
+
+/* Home: "No signup / No commission / Clear locations" ticker.
+   The track holds two identical groups; sliding it left by exactly one group
+   (-50%) and looping makes text leave on the left and re-enter from the right. */
+.hh-marquee {
+  overflow: hidden;
+}
+
+.hh-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: hh-marquee 12s linear infinite;
+}
+
+.hh-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+}
+
+@keyframes hh-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-marquee-track {
+    width: auto;
+    animation: none;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .hh-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 1.25rem;
+  }
+
+  .hh-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+/* Home hero: three photo columns drifting in alternating directions.
+   Each track holds the same sequence twice; moving it by exactly one copy
+   (-50%) and looping hides the reset. */
+.hh-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  height: 440px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+@media (min-width: 768px) {
+  .hh-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: min(680px, 82svh);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hh-gallery {
+    gap: 0.875rem;
+  }
+}
+
+.hh-gallery-col {
+  min-width: 0;
+}
+
+.hh-gallery-track {
+  animation-duration: var(--hh-gallery-duration, 20s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.hh-gallery-up {
+  animation-name: hh-gallery-up;
+}
+
+.hh-gallery-down {
+  animation-name: hh-gallery-down;
+}
+
+/* Slower on phones, where the columns are narrow and close to the text. */
+@media (max-width: 767px) {
+  .hh-gallery-track {
+    animation-duration: calc(var(--hh-gallery-duration, 20s) * 1.5);
+  }
+}
+
+@keyframes hh-gallery-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes hh-gallery-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-gallery-track {
+    animation: none;
+  }
+}
+
+/* Mobile menu curtain: an opaque layer over the whole viewport that clips from
+   the top edge down when opened and rolls back up when closed. visibility flips after the close animation so hidden links
+   leave the tab order (the element is also inert while closed). */
+.hh-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* under the header (z-50) so its Close button stays usable */
+  padding-top: 4.25rem; /* header bar height (site-header h-[4.25rem]) */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-canvas);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path 420ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s linear 420ms;
+}
+
+.hh-curtain-open {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition:
+    clip-path 520ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s;
+}
+
+.hh-curtain-item {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.hh-curtain-open .hh-curtain-item {
+  opacity: 1;
+  transform: none;
+  transition-duration: 360ms;
+  transition-delay: calc(200ms + var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-curtain,
+  .hh-curtain-open,
+  .hh-curtain-item,
+  .hh-curtain-open .hh-curtain-item {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+/* Page transitions (app/template.tsx wraps each page in a ViewTransition).
+   Old page fades up and out, new page fades in from slightly below. The header
+   is anchored, and the nav pill slides from the old link to the new one. */
+::view-transition {
+  pointer-events: none; /* keep the page clickable mid-transition */
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: 160ms ease-in both hh-page-out;
+}
+
+::view-transition-new(.page-in) {
+  animation: 340ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both hh-page-in;
+}
+
+@keyframes hh-page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes hh-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-group(nav-pill) {
+  z-index: 101;
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ── Map (MapLibre): hostel bubbles on the light basemap ──────────────────
+   Bubble = photo (or bed icon) in a white disc, ring coloured by availability:
+   green = beds free, amber = 3 or fewer, grey = full. Styles live on the
+   inner element; MapLibre owns the marker wrapper's transform. */
+.hh-bubble {
+  --hh-ring: #8a978f;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 100%; /* grow from the tail tip, which marks the spot */
+  transition: transform 160ms var(--ease-hh-out);
+}
+
+.hh-bubble:hover,
+.hh-bubble:focus-visible {
+  transform: scale(1.08);
+  outline: none;
+}
+
+.hh-bubble-free {
+  --hh-ring: #1f9d61;
+}
+
+.hh-bubble-few {
+  --hh-ring: #e0a028;
+}
+
+.hh-bubble-full {
+  --hh-ring: #a3aea8;
+}
+
+/* Photo circle: white mat inside a ring in the availability colour. */
+.hh-bubble-head {
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 54px;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow:
+    0 0 0 3px var(--hh-ring),
+    0 8px 18px rgb(16 40 29 / 0.24);
+}
+
+.hh-bubble-featured .hh-bubble-head {
+  width: 62px;
+  height: 62px;
+}
+
+.hh-bubble-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: #eef5f0;
+  color: #123f2c;
+}
+
+.hh-bubble-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hh-bubble-full .hh-bubble-face {
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+
+/* Small pointer under the circle; its tip is the hostel's exact location. */
+.hh-bubble-tail {
+  width: 0;
+  height: 0;
+  margin-top: 1px;
+  border-top: 10px solid var(--hh-ring);
+  border-right: 7px solid transparent;
+  border-left: 7px solid transparent;
+  filter: drop-shadow(0 3px 2px rgb(16 40 29 / 0.18));
+}
+
+.hh-bubble-badge {
+  position: absolute;
+  right: -8px;
+  bottom: -2px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background: var(--hh-ring);
+  color: #fff;
+  font: 700 11px/22px var(--font-mono), monospace;
+  text-align: center;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+/* Featured listings: a readable yellow tag on top of the pin. */
+.hh-bubble-tag {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  z-index: 1;
+  translate: -50% 0;
+  padding: 3px 8px;
+  border-radius: 9999px;
+  background: #edc75e;
+  color: #123f2c;
+  font: 800 9px/1.2 var(--font-body), sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 3px 8px rgb(16 40 29 / 0.18);
+}
+
+.hh-bubble-selected {
+  z-index: 2;
+  transform: scale(1.15);
+}
+
+.hh-bubble-selected .hh-bubble-head {
+  box-shadow:
+    0 0 0 3px var(--hh-ring),
+    0 0 0 8px rgb(18 63 44 / 0.16),
+    0 10px 22px rgb(16 40 29 / 0.28);
+}
+
+/* Cluster: brand-green disc with a count; tap to zoom in. */
+.hh-bubble-cluster {
+  width: var(--hh-cluster-size, 44px);
+  height: var(--hh-cluster-size, 44px);
+  border: 0;
+  border-radius: 9999px;
+  background: #123f2c;
+  color: #fff;
+  font: 700 14px/1 var(--font-mono), monospace;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 6px 16px rgb(16 40 29 / 0.25);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-hh-out);
+}
+
+.hh-bubble-cluster:hover,
+.hh-bubble-cluster:focus-visible {
+  transform: scale(1.08);
+  outline: none;
+}
+
+.hh-map-you {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 9px rgb(59 130 246 / 0.22);
+}
+
+/* Popup card: white, like the site's panels. */
+.hh-map-popup-shell .maplibregl-popup-content {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  color: #10281d;
+  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.08), 0 12px 28px rgb(16 40 29 / 0.18);
+}
+
+.hh-map-popup {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.hh-map-popup strong {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hh-map-popup span {
+  color: #587065;
+  font-size: 12px;
+}
+
+.hh-map-popup a {
+  margin-top: 6px;
+  color: #17714a;
+  font-weight: 700;
+}
+
+/* Zoom buttons: rounded, soft shadow, same as the site's controls. */
+.hh-map-frame .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.1), 0 4px 12px rgb(16 40 29 / 0.08);
+}
+
+/* Fullscreen: the frame fills the screen edge to edge. */
+.hh-map-frame:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+.hh-map-frame .maplibregl-ctrl-attrib {
+  background: rgb(255 255 255 / 0.8);
+  color: #587065;
+}
+

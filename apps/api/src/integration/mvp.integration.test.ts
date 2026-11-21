@@ -15,7 +15,11 @@ const run = process.env.RUN_INTEGRATION === "1";
 const app = createApp();
 const suffix = `${Date.now()}`;
 const email = `integration-${suffix}@test.local`;
+const adminEmail = `integration-admin-${suffix}@test.local`;
 let ownerId = 0;
+let adminId = 0;
+let betaCityId = 0;
+let adminToken = "";
 let provinceId = 0;
 let plannedCityId = 0;
 let hostelId = 0;
@@ -51,6 +55,7 @@ describe.skipIf(!run)("MVP database integration", () => {
       }),
     ]);
     plannedCityId = planned.id;
+    betaCityId = beta.id;
     const owner = await prisma.owner.create({
       data: {
         email,
@@ -83,10 +88,27 @@ describe.skipIf(!run)("MVP database integration", () => {
     });
     accessToken = login.body.data.accessToken;
     refreshToken = login.body.data.refreshToken;
+
+    const admin = await prisma.owner.create({
+      data: {
+        email: adminEmail,
+        name: "Integration Admin",
+        phone: "+923001234568",
+        passwordHash: await hashPassword("IntegrationAdmin123!"),
+        role: "admin",
+      },
+    });
+    adminId = admin.id;
+    const adminLogin = await request(app).post("/api/v1/auth/owner/login").send({
+      email: adminEmail,
+      password: "IntegrationAdmin123!",
+    });
+    adminToken = adminLogin.body.data.accessToken;
   });
 
   afterAll(async () => {
     if (ownerId) await prisma.owner.delete({ where: { id: ownerId } });
+    if (adminId) await prisma.owner.delete({ where: { id: adminId } });
     await prisma.city.deleteMany({ where: { slug: { in: [`planned-${suffix}`, `beta-${suffix}`] } } });
     if (provinceId) await prisma.province.delete({ where: { id: provinceId } });
   });
@@ -117,17 +139,78 @@ describe.skipIf(!run)("MVP database integration", () => {
     expect(response.body.error.code).toBe("CITY_NOT_ACTIVE");
   });
 
-  it("creates and returns an approved review", async () => {
+  it("holds a new review for moderation without moving the rating", async () => {
     const created = await request(app).post(`/api/v1/hostels/${hostelId}/reviews`).send({
-      rating: 5,
-      comment: "Clean and accurately located.",
+      rating: 1,
+      comment: "Pending until a moderator approves it.",
       authorName: "Test Student",
-      authorEmail: "student@test.local",
+      authorEmail: "Student@Test.local",
     });
     expect(created.status).toBe(201);
+    expect(created.body.data.status).toBe("pending");
+
+    const detail = await request(app).get(`/api/v1/hostels/${hostelId}`);
+    expect(detail.body.data.reviews).toHaveLength(0);
+    expect(detail.body.data.rating).toBe(0);
+    expect(detail.body.data.totalReviews).toBe(0);
+
+    const stored = await prisma.review.findUniqueOrThrow({ where: { id: created.body.data.id } });
+    expect(stored.isApproved).toBe(false);
+    expect(stored.authorEmail).toBe("student@test.local");
+  });
+
+  it("publishes a review and updates the rating once a moderator approves it", async () => {
+    const pending = await prisma.review.findFirstOrThrow({
+      where: { hostelId, authorEmail: "student@test.local" },
+    });
+    const approved = await request(app)
+      .post(`/api/v1/admin/reviews/${pending.id}/moderate`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ isApproved: true });
+    expect(approved.status).toBe(200);
+
     const detail = await request(app).get(`/api/v1/hostels/${hostelId}`);
     expect(detail.body.data.reviews).toHaveLength(1);
-    expect(detail.body.data.rating).toBe(5);
+    expect(detail.body.data.rating).toBe(1);
+    expect(detail.body.data.totalReviews).toBe(1);
+  });
+
+  it("takes an owner listing from creation to admin verification in public search", async () => {
+    const citySlug = `beta-${suffix}`;
+    const created = await request(app)
+      .post("/api/v1/owner/hostels")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({
+        cityId: betaCityId,
+        name: `Core Flow Hostel ${suffix}`,
+        address: "Core flow test address",
+        phone: "03001234567",
+        latitude: 33.71,
+        longitude: 73.11,
+        pricePerBed: 14000,
+        totalBeds: 12,
+        availableBeds: 3,
+      });
+    expect(created.status).toBe(201);
+    const newId = created.body.data.id as number;
+
+    const findInSearch = async () => {
+      const search = await request(app).get("/api/v1/hostels").query({ citySlug, limit: 50 });
+      expect(search.status).toBe(200);
+      return (search.body.data as Array<{ id: number; isVerified: boolean }>).find((h) => h.id === newId);
+    };
+
+    // docs/trust.md: unverified listings stay discoverable, labelled as unverified.
+    expect((await findInSearch())?.isVerified).toBe(false);
+
+    const verified = await request(app)
+      .post(`/api/v1/admin/hostels/${newId}/verify`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ verified: true });
+    expect(verified.status).toBe(200);
+    expect(verified.body.data.isVerified).toBe(true);
+
+    expect((await findInSearch())?.isVerified).toBe(true);
   });
 
   it("keeps gallery order, primary selection, and deletion consistent", async () => {
@@ -173,5 +256,20 @@ describe.skipIf(!run)("MVP database integration", () => {
     expect(await cache.get("integration:city:2:a")).toBe("two");
     await cache.delPrefix("integration:");
     cache.disconnect();
+  });
+
+  // Keep last: it exhausts the per-IP review budget shared by this app instance.
+  it("rate-limits review bursts from one address", async () => {
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const response = await request(app).post(`/api/v1/hostels/${hostelId}/reviews`).send({
+        rating: 1,
+        authorName: "Burst Bot",
+        authorEmail: `burst-${i}-${suffix}@test.local`,
+      });
+      statuses.push(response.status);
+    }
+    expect(statuses).toContain(429);
+    expect(statuses.filter((s) => s === 201).length).toBeLessThanOrEqual(5);
   });
 });
