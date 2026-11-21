@@ -137,6 +137,7 @@ export function HostelMap({
   const readyRef = useRef(false);
   const markersRef = useRef(new Map<string, Marker>());
   const popupRef = useRef<Popup | null>(null);
+  const popupHostelRef = useRef<number | null>(null);
   const userMarkerRef = useRef<Marker | null>(null);
   const syncRef = useRef<() => void>(() => {});
 
@@ -173,7 +174,15 @@ export function HostelMap({
     const openPopup = (hostel: MapHostel) => {
       latest.current.onSelectHostel?.(hostel.id);
       popupRef.current?.remove();
-      popupRef.current = new Popup({ offset: 30, closeButton: false, maxWidth: "240px", className: "hh-map-popup-shell" })
+      popupHostelRef.current = hostel.id;
+      // focusAfterOpen off: otherwise the link gets a focus ring on every mouse tap.
+      popupRef.current = new Popup({
+        offset: 30,
+        closeButton: false,
+        focusAfterOpen: false,
+        maxWidth: "240px",
+        className: "hh-map-popup-shell",
+      })
         .setLngLat([hostel.coordinates.lng, hostel.coordinates.lat])
         .setDOMContent(popupCard(hostel, (href) => latest.current.router.push(href)))
         .addTo(map);
@@ -223,6 +232,12 @@ export function HostelMap({
           marker.remove();
           markers.delete(key);
         }
+      }
+      // The open card belongs to one hostel; once that hostel is folded into
+      // a cluster it would point at the wrong bubble, so close it.
+      if (popupHostelRef.current != null && !seen.has(`h${popupHostelRef.current}`)) {
+        popupRef.current?.remove();
+        popupHostelRef.current = null;
       }
     };
     syncRef.current = syncMarkers;
