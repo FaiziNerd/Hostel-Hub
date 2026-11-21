@@ -7,13 +7,17 @@ import {
   MapPin,
   MessageCircle,
   Navigation,
-  Phone,
   Search,
-  ShieldCheck,
 } from "lucide-react";
 import { Reveal } from "@/components/reveal";
 
 const shell = "mx-auto w-full max-w-7xl px-5 sm:px-8";
+
+const perks = [
+  ["No signup", "Start browsing immediately"],
+  ["No commission", "Deal directly with owners"],
+  ["Clear locations", "See the real distance to campus"],
+] as const;
 
 const steps = [
   ["Choose your area", "Search around your campus or let us use your current location."],
@@ -42,12 +46,6 @@ export default function HomePage() {
               </h1>
             </Reveal>
             <Reveal variant="hero" index={2}>
-              <p className="mt-7 max-w-[46ch] text-base leading-7 text-[#385649] sm:text-lg">
-                Verified student hostels, shown where they actually are. Compare the essentials and
-                contact owners directly—no signup required.
-              </p>
-            </Reveal>
-            <Reveal variant="hero" index={3}>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/discover"
@@ -63,12 +61,6 @@ export default function HomePage() {
                   Browse by city
                   <ArrowUpRight className="size-4" />
                 </Link>
-              </div>
-            </Reveal>
-            <Reveal variant="hero" index={4}>
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-xs font-medium text-[#385649]">
-                <span className="inline-flex items-center gap-1.5"><ShieldCheck className="size-4 text-[#17714a]" /> Admin-checked listings</span>
-                <span className="inline-flex items-center gap-1.5"><Phone className="size-4 text-[#17714a]" /> Direct owner contact</span>
               </div>
             </Reveal>
           </div>
@@ -135,17 +127,21 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="border-y border-[#173f2d]/10 bg-[#123f2c] text-white">
-        <div className={`${shell} grid divide-y divide-white/15 sm:grid-cols-3 sm:divide-x sm:divide-y-0`}>
-          {[
-            ["No signup", "Start browsing immediately"],
-            ["No commission", "Deal directly with owners"],
-            ["Clear locations", "See the real distance to campus"],
-          ].map(([title, body]) => (
-            <div key={title} className="py-7 sm:px-8 sm:first:pl-0">
-              <p className="font-[family-name:var(--font-mono)] text-lg font-semibold">{title}</p>
-              <p className="mt-1 text-sm text-white/65">{body}</p>
-            </div>
+      <section
+        className="hh-marquee border-y border-[#173f2d]/10 bg-[#123f2c] text-white"
+        aria-label="Why Hostel Hub"
+      >
+        <div className="hh-marquee-track">
+          {/* Two identical groups: the track slides left by exactly one group, then loops. */}
+          {[false, true].map((duplicate) => (
+            <ul key={String(duplicate)} className="hh-marquee-group" aria-hidden={duplicate || undefined}>
+              {perks.map(([title, body]) => (
+                <li key={title} className="flex items-baseline gap-3 py-7 pr-14 sm:pr-20">
+                  <span className="whitespace-nowrap font-[family-name:var(--font-mono)] text-lg font-semibold">{title}</span>
+                  <span className="whitespace-nowrap text-sm text-white/65">{body}</span>
+                </li>
+              ))}
+            </ul>
           ))}
         </div>
       </section>

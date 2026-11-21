@@ -1155,3 +1155,60 @@ select.hh-field {
     @apply border-border outline-ring/50;
   }
 }
+
+/* Home: "No signup / No commission / Clear locations" ticker.
+   The track holds two identical groups; sliding it left by exactly one group
+   (-50%) and looping makes text leave on the left and re-enter from the right. */
+.hh-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+
+.hh-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: hh-marquee 28s linear infinite;
+}
+
+.hh-marquee:hover .hh-marquee-track {
+  animation-play-state: paused;
+}
+
+.hh-marquee-group {
+  display: flex;
+  flex-shrink: 0;
+}
+
+@keyframes hh-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .hh-marquee-track {
+    width: auto;
+    animation: none;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .hh-marquee-group {
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-inline: 1.25rem;
+  }
+
+  .hh-marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+}
