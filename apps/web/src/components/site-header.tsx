@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -9,6 +9,15 @@ const nav = [
   { href: "/cities", label: "Cities" },
   { href: "/privacy", label: "Privacy" },
 ];
+
+// Has the page scrolled past the top? Read from the browser without a
+// setState-in-effect round trip; the server always renders "at the top".
+function subscribeScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+const getScrolled = () => window.scrollY > 12;
+const getScrolledServer = () => false;
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -28,17 +37,21 @@ export function SiteHeader() {
       window.removeEventListener("keydown", onKey);
     };
   }, [menuOpen]);
-  const cinematic = pathname === "/";
+  const scrolled = useSyncExternalStore(subscribeScroll, getScrolled, getScrolledServer);
+  const isHome = pathname === "/";
+  // Home starts with a transparent bar over the hero; once you scroll (or open
+  // the menu) it switches to the same solid bar as every other page.
+  const cinematic = isHome && !scrolled && !menuOpen;
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <header
-      className={
+      className={`${isHome ? "fixed inset-x-0" : "sticky"} top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${
         cinematic
-          ? "pointer-events-none absolute inset-x-0 top-0 z-50"
-          : "sticky top-0 z-40 border-b border-[var(--border)] bg-[color-mix(in_srgb,var(--color-canvas)_86%,white)] backdrop-blur-md"
-      }
+          ? "pointer-events-none border-transparent"
+          : "border-[var(--border)] bg-[color-mix(in_srgb,var(--color-canvas)_86%,white)] backdrop-blur-md"
+      }`}
     >
       <div className={`pointer-events-auto mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 sm:px-8 md:grid-cols-[1fr_auto_1fr] ${cinematic ? "pt-[max(1.25rem,env(safe-area-inset-top))] sm:pt-6" : "py-3"}`}>
         <Link

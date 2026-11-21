@@ -52,7 +52,9 @@ html,
 body {
   min-height: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  /* clip, not hidden: hidden turns body into a scroll container, which stops
+     the sticky header from sticking to the viewport. */
+  overflow-x: clip;
 }
 
 body {
