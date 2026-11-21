@@ -1,15 +1,13 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
-  BadgeCheck,
   Building2,
   GraduationCap,
-  MapPin,
   MessageCircle,
-  Navigation,
   Search,
 } from "lucide-react";
 import { Reveal } from "@/components/reveal";
+import { HeroGallery } from "@/components/hero-gallery";
 
 const shell = "mx-auto w-full max-w-7xl px-5 sm:px-8";
 
@@ -30,7 +28,7 @@ export default function HomePage() {
     <div className="min-h-dvh bg-[#f4f7f2] text-[#10281d]">
       <section className="relative overflow-hidden bg-[var(--color-canvas)] md:min-h-[min(900px,100svh)]">
         <div className="hh-home-topography" aria-hidden />
-        <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-[0.9fr_1.1fr] md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
+        <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-2 md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
           <div className="max-w-xl">
             <Reveal variant="hero">
               <h1 className="font-[family-name:var(--font-sign)] text-[clamp(2.65rem,6.3vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.06em] sm:leading-[0.9] md:leading-[0.87]">
@@ -60,63 +58,7 @@ export default function HomePage() {
           </div>
 
           <Reveal variant="hero" index={2} className="w-full">
-            <div className="relative mx-auto aspect-[5/4] w-full max-w-[670px] overflow-hidden rounded-[2rem] border border-white/70 bg-[#cbdccc] shadow-[0_30px_80px_rgba(18,63,44,.18)]">
-              <div className="hh-map-demo absolute inset-0" aria-hidden>
-                <span className="hh-map-road hh-map-road-a" />
-                <span className="hh-map-road hh-map-road-b" />
-                <span className="hh-map-road hh-map-road-c" />
-                <span className="absolute left-[10%] top-[17%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">ISLAMABAD</span>
-                <span className="absolute right-[10%] top-[19%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">LAHORE</span>
-                <span className="absolute bottom-[15%] left-[42%] text-[10px] font-bold tracking-[0.12em] text-[#567264]">KARACHI</span>
-              </div>
-              <div className="absolute right-5 top-5 hidden rounded-2xl border border-white/70 bg-[#123f2c] px-4 py-3 text-white shadow-lg sm:block">
-                <p className="font-[family-name:var(--font-mono)] text-lg font-bold leading-none">12</p>
-                <p className="mt-1 text-[10px] text-white/65">hostels nearby</p>
-              </div>
-              <div className="absolute left-4 top-4 flex max-w-[calc(100%-2rem)] items-center gap-2 truncate rounded-full bg-white/95 px-3 py-2.5 text-xs font-semibold shadow-lg sm:left-5 sm:top-5 sm:px-4 sm:py-3 sm:text-sm">
-                <Navigation className="size-4 text-[#17714a]" />
-                Across Pakistan
-              </div>
-              <div className="hh-map-pin absolute right-[24%] top-[27%]">
-                <MapPin className="size-5" fill="currentColor" />
-              </div>
-              <div className="hh-map-pin absolute left-[24%] top-[40%]">
-                <MapPin className="size-5" fill="currentColor" />
-              </div>
-              <div className="hh-map-pin absolute bottom-[21%] right-[18%]">
-                <MapPin className="size-5" fill="currentColor" />
-              </div>
-              <div className="absolute left-[47%] top-[42%] hidden rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-[#385649] shadow-md sm:block">
-                RAWALPINDI
-              </div>
-              <div className="absolute bottom-[34%] right-[8%] hidden rounded-full border border-white/80 bg-white/90 px-3 py-1.5 text-[10px] font-bold text-[#385649] shadow-md sm:block">
-                KARACHI
-              </div>
-
-              <Link
-                href="/discover"
-                aria-label="View Margalla Student House in Discover"
-                className="group absolute inset-x-4 bottom-4 rounded-[1.35rem] border border-black/5 bg-white p-4 shadow-[0_20px_50px_rgba(16,40,29,.22)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_24px_60px_rgba(16,40,29,.28)] sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-[390px] sm:p-5"
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                  <div>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#dff3e7] px-2.5 py-1 text-[11px] font-bold text-[#17613f]">
-                      <BadgeCheck className="size-3.5" /> Verified
-                    </span>
-                    <h2 className="mt-3 text-base font-bold tracking-[-0.025em] sm:text-lg">Margalla Student House</h2>
-                    <p className="mt-1 text-xs text-[#587065]">H-12 · 6 minutes from NUST</p>
-                  </div>
-                  <div className="text-left sm:text-right">
-                    <p className="font-[family-name:var(--font-mono)] text-base font-bold text-[#123f2c]">Rs 16,500</p>
-                    <p className="text-[10px] text-[#6a7f75]">per bed / month</p>
-                  </div>
-                </div>
-                <div className="mt-4 flex flex-col gap-2 border-t border-[#e5ebe7] pt-3 text-xs sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-[#587065]">Meals · Wi-Fi · Generator</span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#17714a]">View details <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" /></span>
-                </div>
-              </Link>
-            </div>
+            <HeroGallery />
           </Reveal>
         </div>
       </section>

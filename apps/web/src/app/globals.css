@@ -236,78 +236,6 @@ svg {
   mask-image: linear-gradient(to right, #000 0%, transparent 55%, #000 100%);
 }
 
-.hh-map-demo {
-  background-color: #d4e2d5;
-  background-image:
-    linear-gradient(28deg, transparent 0 48%, rgb(255 255 255 / 0.72) 49% 51%, transparent 52%),
-    linear-gradient(112deg, transparent 0 44%, rgb(255 255 255 / 0.68) 45% 47%, transparent 48%),
-    repeating-linear-gradient(0deg, transparent 0 62px, rgb(94 126 107 / 0.13) 63px 64px),
-    repeating-linear-gradient(90deg, transparent 0 78px, rgb(94 126 107 / 0.12) 79px 80px);
-}
-
-.hh-map-demo::before {
-  content: "";
-  position: absolute;
-  inset: 9% 7%;
-  border: 2px solid rgb(255 255 255 / 0.68);
-  border-radius: 46% 54% 32% 68% / 58% 42% 58% 42%;
-  transform: rotate(-9deg);
-}
-
-.hh-map-demo::after {
-  content: "";
-  position: absolute;
-  width: 34%;
-  height: 22%;
-  right: -5%;
-  bottom: 7%;
-  border-radius: 50%;
-  background: #9fc6cc;
-  box-shadow: 0 0 0 10px rgb(255 255 255 / 0.35);
-}
-
-.hh-map-road {
-  position: absolute;
-  height: 5px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.85);
-  box-shadow: 0 0 0 1px rgb(18 63 44 / 0.05);
-  transform-origin: left center;
-}
-
-.hh-map-road-a {
-  width: 72%;
-  left: 6%;
-  top: 63%;
-  transform: rotate(-11deg);
-}
-
-.hh-map-road-b {
-  width: 58%;
-  left: 38%;
-  top: 14%;
-  transform: rotate(73deg);
-}
-
-.hh-map-road-c {
-  width: 48%;
-  left: 8%;
-  top: 28%;
-  transform: rotate(22deg);
-}
-
-.hh-map-pin {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 4px solid white;
-  border-radius: 999px;
-  color: white;
-  background: #ed6a3a;
-  box-shadow: 0 8px 20px rgb(18 63 44 / 0.22);
-}
-
 /* Legacy light-hero helpers kept for other surfaces */
 .hh-hero-atmosphere {
   position: absolute;
@@ -1203,5 +1131,85 @@ select.hh-field {
 
   .hh-marquee-group[aria-hidden="true"] {
     display: none;
+  }
+}
+
+/* Home hero: three photo columns drifting in alternating directions.
+   Each track holds the same sequence twice; moving it by exactly one copy
+   (-50%) and looping hides the reset. */
+.hh-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  height: 440px;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+}
+
+@media (min-width: 768px) {
+  .hh-gallery {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    height: min(680px, 82svh);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hh-gallery {
+    gap: 0.875rem;
+  }
+}
+
+.hh-gallery-col {
+  min-width: 0;
+}
+
+.hh-gallery-track {
+  animation-duration: var(--hh-gallery-duration, 20s);
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.hh-gallery-up {
+  animation-name: hh-gallery-up;
+}
+
+.hh-gallery-down {
+  animation-name: hh-gallery-down;
+}
+
+.hh-gallery:hover .hh-gallery-track {
+  animation-play-state: paused;
+}
+
+/* Slower on phones, where the columns are narrow and close to the text. */
+@media (max-width: 767px) {
+  .hh-gallery-track {
+    animation-duration: calc(var(--hh-gallery-duration, 20s) * 1.5);
+  }
+}
+
+@keyframes hh-gallery-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes hh-gallery-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-gallery-track {
+    animation: none;
   }
 }
