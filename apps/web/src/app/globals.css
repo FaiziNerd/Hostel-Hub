@@ -1161,14 +1161,12 @@ select.hh-field {
    (-50%) and looping makes text leave on the left and re-enter from the right. */
 .hh-marquee {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
 }
 
 .hh-marquee-track {
   display: flex;
   width: max-content;
-  animation: hh-marquee 28s linear infinite;
+  animation: hh-marquee 27s linear infinite;
 }
 
 .hh-marquee:hover .hh-marquee-track {
@@ -1190,11 +1188,6 @@ select.hh-field {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hh-marquee {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-
   .hh-marquee-track {
     width: auto;
     animation: none;
