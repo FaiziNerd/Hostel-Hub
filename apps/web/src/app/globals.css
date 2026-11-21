@@ -1481,6 +1481,13 @@ select.hh-field {
   box-shadow: 0 0 0 1px rgb(18 63 44 / 0.1), 0 4px 12px rgb(16 40 29 / 0.08);
 }
 
+/* Fullscreen: the frame fills the screen edge to edge. */
+.hh-map-frame:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
 .hh-map-frame .maplibregl-ctrl-attrib {
   background: rgb(255 255 255 / 0.8);
   color: #587065;

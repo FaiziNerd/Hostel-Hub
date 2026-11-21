@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { LngLatBounds, MapLibreMap, Marker, NavigationControl, Popup } from "maplibre-gl";
+import { FullscreenControl, LngLatBounds, MapLibreMap, Marker, NavigationControl, Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { HostelCard } from "@/lib/api";
 import { mediaUrl } from "@/lib/api";
@@ -131,6 +131,7 @@ export function HostelMap({
   onSelectHostel?: (id: number) => void;
 }) {
   const router = useRouter();
+  const frameRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const readyRef = useRef(false);
@@ -164,6 +165,8 @@ export function HostelMap({
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
+    // Fullscreen the whole frame (map + bubbles + popup), not just the canvas.
+    map.addControl(new FullscreenControl({ container: frameRef.current ?? undefined }), "top-right");
     mapRef.current = map;
     const markers = markersRef.current;
 
@@ -291,6 +294,7 @@ export function HostelMap({
 
   return (
     <div
+      ref={frameRef}
       role="region"
       aria-label={`Map showing ${hostels.length} student hostel${hostels.length === 1 ? "" : "s"}`}
       className="hh-map-frame h-[min(55vh,420px)] min-h-[260px] sm:h-[360px] md:h-[400px] lg:h-[420px]"
