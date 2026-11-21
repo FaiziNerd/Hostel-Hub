@@ -16,6 +16,14 @@ const perks = [
   ["Clear locations", "See the real distance to campus"],
 ] as const;
 
+const searchCities = [
+  ["islamabad", "Islamabad"],
+  ["rawalpindi", "Rawalpindi"],
+  ["islamabad,rawalpindi", "Islamabad & Rawalpindi"],
+  ["lahore", "Lahore"],
+  ["karachi", "Karachi"],
+] as const;
+
 const steps = [
   ["Choose your area", "Search around your campus or let us use your current location."],
   ["Compare what matters", "Check monthly rent, gender policy, meals, backup power, and distance."],
@@ -112,9 +120,44 @@ export default function HomePage() {
                   Popular student areas
                 </h2>
               </div>
-              <p className="max-w-[40ch] text-sm leading-6 text-[#587065]">
-                Jump into the map around major university neighborhoods in all four beta cities.
-              </p>
+              {/* Plain GET form: works without JS and lands on Discover with ?q=&city= */}
+              <form
+                action="/discover"
+                method="get"
+                role="search"
+                className="flex w-full flex-col gap-2 rounded-[1.6rem] border border-[#173f2d]/15 bg-white p-2 shadow-[0_10px_30px_rgba(16,40,29,.08)] sm:max-w-xl sm:flex-row sm:items-center sm:rounded-full"
+              >
+                <input type="hidden" name="mode" value="city" />
+                <label htmlFor="home-search" className="sr-only">Search hostels</label>
+                <div className="flex min-w-0 flex-1 items-center gap-2 px-3">
+                  <Search className="size-4 shrink-0 text-[#6a7f75]" aria-hidden />
+                  <input
+                    id="home-search"
+                    name="q"
+                    type="search"
+                    maxLength={100}
+                    placeholder="Hostel name or area"
+                    className="min-h-11 w-full min-w-0 bg-transparent text-sm text-[#10281d] outline-none placeholder:text-[#6a7f75]"
+                  />
+                </div>
+                <label htmlFor="home-search-city" className="sr-only">City</label>
+                <select
+                  id="home-search-city"
+                  name="city"
+                  defaultValue="islamabad"
+                  className="min-h-11 rounded-full border border-[#173f2d]/15 bg-[#f4f7f2] px-4 text-sm font-medium text-[#123f2c] sm:border-0"
+                >
+                  {searchCities.map(([slug, name]) => (
+                    <option key={slug} value={slug}>{name}</option>
+                  ))}
+                </select>
+                <button
+                  type="submit"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-5 text-sm font-semibold text-white transition hover:bg-[#0b3020]"
+                >
+                  Search
+                </button>
+              </form>
             </div>
             <div className="mt-10 grid border-y border-[#173f2d]/15 sm:grid-cols-2 lg:grid-cols-4">
               {[
