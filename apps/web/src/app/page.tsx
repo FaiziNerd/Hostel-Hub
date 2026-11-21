@@ -191,8 +191,8 @@ export default function HomePage() {
       </section>
 
       <section className="bg-[#edc75e]">
-        <div className={`${shell} grid gap-10 py-20 sm:py-24 lg:grid-cols-[1.1fr_0.9fr] lg:items-end`}>
-          <Reveal>
+        <div className={`${shell} flex flex-col items-center gap-10 py-20 text-center sm:py-24`}>
+          <Reveal className="flex flex-col items-center">
             <Building2 className="size-9 text-[#123f2c]" strokeWidth={1.6} />
             <h2 className="mt-6 max-w-[13ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
               Have beds to fill?
@@ -202,10 +202,10 @@ export default function HomePage() {
               location, and receive calls or WhatsApp messages directly.
             </p>
           </Reveal>
-          <Reveal index={1} className="lg:justify-self-end">
+          <Reveal index={1}>
             <Link
               href="/owner"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-6 text-sm font-semibold text-white transition hover:bg-[#0b3020]"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#123f2c] bg-[#123f2c] px-6 text-sm font-semibold text-white transition-colors duration-200 hover:bg-transparent hover:text-[#123f2c] focus-visible:bg-transparent focus-visible:text-[#123f2c]"
             >
               List your hostel
               <ArrowUpRight className="size-4" />
