@@ -1216,17 +1216,17 @@ select.hh-field {
   }
 }
 
-/* Mobile menu curtain: clips from the top edge down when opened and rolls back
-   up when closed. visibility flips after the close animation so hidden links
+/* Mobile menu curtain: an opaque layer over the whole viewport that clips from
+   the top edge down when opened and rolls back up when closed. visibility flips after the close animation so hidden links
    leave the tab order (the element is also inert while closed). */
 .hh-curtain {
-  position: absolute;
-  inset-inline: 0;
-  top: 100%;
-  height: 100dvh;
+  position: fixed;
+  inset: 0;
+  z-index: 40; /* under the header (z-50) so its Close button stays usable */
+  padding-top: 4.5rem; /* header bar height */
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--color-canvas);
-  border-top: 1px solid var(--border);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
   transition:

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -19,9 +20,15 @@ function subscribeScroll(onChange: () => void) {
 const getScrolled = () => window.scrollY > 12;
 const getScrolledServer = () => false;
 
+// true only in the browser, after hydration: the curtain portal needs document.body.
+const noopSubscribe = () => () => {};
+const getMounted = () => true;
+const getMountedServer = () => false;
+
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const mounted = useSyncExternalStore(noopSubscribe, getMounted, getMountedServer);
 
   // While the curtain is down: Escape closes it and the page behind can't scroll.
   useEffect(() => {
@@ -29,11 +36,14 @@ export function SiteHeader() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMenuOpen(false);
     };
-    const previousOverflow = document.body.style.overflow;
+    // Lock both: depending on the browser the page scrolls on <html> or <body>.
+    const html = document.documentElement;
+    const previous = [html.style.overflow, document.body.style.overflow];
+    html.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
+      [html.style.overflow, document.body.style.overflow] = previous;
       window.removeEventListener("keydown", onKey);
     };
   }, [menuOpen]);
@@ -107,36 +117,41 @@ export function SiteHeader() {
         </div>
       </div>
 
-      {/* Mobile menu: a curtain that drops from under the header bar. */}
-      <div
-        id="mobile-menu"
-        className={`hh-curtain pointer-events-auto md:hidden ${menuOpen ? "hh-curtain-open" : ""}`}
-        inert={!menuOpen}
-      >
-        <nav aria-label="Menu" className="flex flex-col px-5 pt-4 sm:px-8">
-          {nav.map((l, i) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              onClick={() => setMenuOpen(false)}
-              aria-current={isActive(l.href) ? "page" : undefined}
-              style={{ "--i": i } as CSSProperties}
-              className="hh-curtain-item flex min-h-16 items-center border-b border-[var(--border)] font-[family-name:var(--font-sign)] text-3xl font-semibold tracking-[-0.04em] text-[var(--color-ink)] aria-[current=page]:text-[var(--color-brand)]"
-            >
-              {l.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="hh-curtain-item px-5 pt-8 sm:px-8" style={{ "--i": nav.length } as CSSProperties}>
-          <Link
-            href="/discover"
-            onClick={() => setMenuOpen(false)}
-            className="flex w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-3 text-sm font-medium text-white hover:brightness-110"
+      {/* Mobile menu: a full-screen curtain that drops down behind the header bar.
+          Portalled to <body> so it is fixed to the viewport, not to the header. */}
+      {mounted &&
+        createPortal(
+          <div
+            id="mobile-menu"
+            className={`hh-curtain md:hidden ${menuOpen ? "hh-curtain-open" : ""}`}
+            inert={!menuOpen}
           >
-            Open Discover
-          </Link>
-        </div>
-      </div>
+            <nav aria-label="Menu" className="flex flex-col px-5 pt-4 sm:px-8">
+              {nav.map((l, i) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  onClick={() => setMenuOpen(false)}
+                  aria-current={isActive(l.href) ? "page" : undefined}
+                  style={{ "--i": i } as CSSProperties}
+                  className="hh-curtain-item flex min-h-16 items-center border-b border-[var(--border)] font-[family-name:var(--font-sign)] text-3xl font-semibold tracking-[-0.04em] text-[var(--color-ink)] aria-[current=page]:text-[var(--color-brand)]"
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </nav>
+            <div className="hh-curtain-item px-5 pt-8 sm:px-8" style={{ "--i": nav.length } as CSSProperties}>
+              <Link
+                href="/discover"
+                onClick={() => setMenuOpen(false)}
+                className="flex w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-3 text-sm font-medium text-white hover:brightness-110"
+              >
+                Open Discover
+              </Link>
+            </div>
+          </div>,
+          document.body,
+        )}
     </header>
   );
 }
