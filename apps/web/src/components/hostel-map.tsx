@@ -2,14 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import {
-  LngLatBounds,
-  MapLibreMap,
-  Marker,
-  NavigationControl,
-  Popup,
-  type GeoJSONSource,
-} from "maplibre-gl";
+import { LngLatBounds, MapLibreMap, Marker, NavigationControl, Popup } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { HostelCard } from "@/lib/api";
 import { mediaUrl } from "@/lib/api";
@@ -35,7 +28,10 @@ function availabilityText(beds: number | undefined) {
   return `${beds} bed${beds === 1 ? "" : "s"} free`;
 }
 
-const SOURCE = "hostels";
+/** Hostels closer than this on screen merge into one count bubble. */
+const CLUSTER_PX = 52;
+/** Past this zoom, always show individual hostels. */
+const MAX_CLUSTER_ZOOM = 16;
 const BED_ICON =
   '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4v16"/><path d="M2 8h18a2 2 0 0 1 2 2v10"/><path d="M2 17h20"/><path d="M6 8v9"/></svg>';
 
@@ -141,6 +137,7 @@ export function HostelMap({
   const markersRef = useRef(new Map<string, Marker>());
   const popupRef = useRef<Popup | null>(null);
   const userMarkerRef = useRef<Marker | null>(null);
+  const syncRef = useRef<() => void>(() => {});
 
   // Latest props for handlers created once at map setup (kept fresh after each render).
   const latest = useRef({ hostels, selectedHostelId, onSelectHostel, router });
@@ -170,42 +167,53 @@ export function HostelMap({
     mapRef.current = map;
     const markers = markersRef.current;
 
+    const openPopup = (hostel: MapHostel) => {
+      latest.current.onSelectHostel?.(hostel.id);
+      popupRef.current?.remove();
+      popupRef.current = new Popup({ offset: 30, closeButton: false, maxWidth: "240px", className: "hh-map-popup-shell" })
+        .setLngLat([hostel.coordinates.lng, hostel.coordinates.lat])
+        .setDOMContent(popupCard(hostel, (href) => latest.current.router.push(href)))
+        .addTo(map);
+    };
+
+    // Group hostels by on-screen distance, then add/keep/remove one marker per
+    // group. Runs after every move/zoom; markers follow the map in between.
     const syncMarkers = () => {
-      if (!map.getSource(SOURCE) || !map.isSourceLoaded(SOURCE)) return;
+      const groups = groupByScreen(map, latest.current.hostels);
       const seen = new Set<string>();
-      for (const feature of map.querySourceFeatures(SOURCE)) {
-        const props = feature.properties ?? {};
-        const coords = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-        const key = props.cluster ? `c${props.cluster_id}` : `h${props.id}`;
-        if (seen.has(key)) continue; // features repeat across tile edges
+      for (const group of groups) {
+        const single = group.length === 1;
+        const key = single ? `h${group[0].id}` : `c${group.map((h) => h.id).sort((a, b) => a - b).join("-")}`;
         seen.add(key);
         if (markers.has(key)) continue;
 
-        let el: HTMLElement;
-        if (props.cluster) {
-          el = clusterBubble(props.point_count as number);
-          const clusterId = props.cluster_id as number;
-          el.addEventListener("click", async () => {
-            const zoom = await (map.getSource(SOURCE) as GeoJSONSource).getClusterExpansionZoom(clusterId);
-            map.easeTo({ center: coords, zoom: zoom + 0.5 });
+        let inner: HTMLElement;
+        let at: [number, number];
+        if (single) {
+          const hostel = group[0];
+          at = [hostel.coordinates.lng, hostel.coordinates.lat];
+          inner = hostelBubble(hostel);
+          if (hostel.id === latest.current.selectedHostelId) inner.classList.add("hh-bubble-selected");
+          inner.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openPopup(hostel);
           });
         } else {
-          const hostel = latest.current.hostels.find((h) => h.id === props.id);
-          if (!hostel) continue;
-          el = hostelBubble(hostel);
-          if (hostel.id === latest.current.selectedHostelId) el.classList.add("hh-bubble-selected");
-          el.addEventListener("click", (e) => {
+          const bounds = new LngLatBounds();
+          group.forEach((h) => bounds.extend([h.coordinates.lng, h.coordinates.lat]));
+          const c = bounds.getCenter();
+          at = [c.lng, c.lat];
+          inner = clusterBubble(group.length);
+          inner.addEventListener("click", (e) => {
             e.stopPropagation();
-            latest.current.onSelectHostel?.(hostel.id);
-            popupRef.current?.remove();
-            popupRef.current = new Popup({ offset: 30, closeButton: false, maxWidth: "240px", className: "hh-map-popup-shell" })
-              .setLngLat([hostel.coordinates.lng, hostel.coordinates.lat])
-              .setDOMContent(popupCard(hostel, (href) => latest.current.router.push(href)))
-              .addTo(map);
+            map.fitBounds(bounds, { padding: 80, maxZoom: Math.max(map.getZoom() + 2, 15) });
           });
         }
-        el.dataset.key = key;
-        markers.set(key, new Marker({ element: el }).setLngLat(coords).addTo(map));
+        // MapLibre positions the marker element with its own transform, so all
+        // our styling lives on an inner element, never on the wrapper.
+        const wrapper = document.createElement("div");
+        wrapper.append(inner);
+        markers.set(key, new Marker({ element: wrapper }).setLngLat(at).addTo(map));
       }
       for (const [key, marker] of markers) {
         if (!seen.has(key)) {
@@ -214,23 +222,15 @@ export function HostelMap({
         }
       }
     };
+    syncRef.current = syncMarkers;
 
-    map.on("style.load", () => {
-      applyMapTheme(map);
-      map.addSource(SOURCE, {
-        type: "geojson",
-        data: toGeoJSON(latest.current.hostels),
-        cluster: true,
-        clusterRadius: 52,
-        clusterMaxZoom: 15,
-      });
-      // Invisible layer: makes the source load tiles so we can read clusters,
-      // while the visible bubbles are HTML markers.
-      map.addLayer({ id: `${SOURCE}-hit`, type: "circle", source: SOURCE, paint: { "circle-opacity": 0, "circle-radius": 1 } });
+    map.on("load", () => {
       readyRef.current = true;
       fitTo(map, latest.current.hostels);
+      syncMarkers();
     });
-    map.on("render", syncMarkers);
+    map.on("style.load", () => applyMapTheme(map));
+    map.on("moveend", syncMarkers);
     map.on("click", () => popupRef.current?.remove());
 
     const resize = new ResizeObserver(() => map.resize());
@@ -256,8 +256,9 @@ export function HostelMap({
     markersRef.current.forEach((m) => m.remove());
     markersRef.current.clear();
     popupRef.current?.remove();
-    (map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(toGeoJSON(hostels));
     fitTo(map, hostels);
+    // fitTo moves without animation; regroup now for the new results.
+    syncRef.current();
   }, [hostels]);
 
   // Follow the requested centre (city change, "near me").
@@ -270,7 +271,7 @@ export function HostelMap({
   // Highlight the selected hostel (list hover/click or bubble click).
   useEffect(() => {
     markersRef.current.forEach((marker, key) => {
-      marker.getElement().classList.toggle("hh-bubble-selected", key === `h${selectedHostelId}`);
+      marker.getElement().firstElementChild?.classList.toggle("hh-bubble-selected", key === `h${selectedHostelId}`);
     });
   }, [selectedHostelId]);
 
@@ -280,10 +281,12 @@ export function HostelMap({
     userMarkerRef.current?.remove();
     userMarkerRef.current = null;
     if (!map || !userLocation) return;
+    const wrapper = document.createElement("div");
     const dot = document.createElement("span");
     dot.className = "hh-map-you";
     dot.setAttribute("aria-label", "Your location");
-    userMarkerRef.current = new Marker({ element: dot }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
+    wrapper.append(dot);
+    userMarkerRef.current = new Marker({ element: wrapper }).setLngLat([userLocation.lng, userLocation.lat]).addTo(map);
   }, [userLocation]);
 
   return (
@@ -298,15 +301,17 @@ export function HostelMap({
   );
 }
 
-function toGeoJSON(hostels: MapHostel[]): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  return {
-    type: "FeatureCollection",
-    features: hostels.map((h) => ({
-      type: "Feature",
-      properties: { id: h.id },
-      geometry: { type: "Point", coordinates: [h.coordinates.lng, h.coordinates.lat] },
-    })),
-  };
+/** Greedy screen-space clustering: fine for the tens of hostels a city has. */
+function groupByScreen(map: MapLibreMap, hostels: MapHostel[]): MapHostel[][] {
+  if (map.getZoom() >= MAX_CLUSTER_ZOOM) return hostels.map((h) => [h]);
+  const groups: Array<{ x: number; y: number; members: MapHostel[] }> = [];
+  for (const h of hostels) {
+    const p = map.project([h.coordinates.lng, h.coordinates.lat]);
+    const near = groups.find((g) => Math.hypot(g.x - p.x, g.y - p.y) < CLUSTER_PX);
+    if (near) near.members.push(h);
+    else groups.push({ x: p.x, y: p.y, members: [h] });
+  }
+  return groups.map((g) => g.members);
 }
 
 function fitTo(map: MapLibreMap, hostels: MapHostel[]) {

@@ -48,9 +48,13 @@ export function MapPinPicker({
     map.addControl(new NavigationControl({ showCompass: false }), "bottom-right");
     map.on("style.load", () => applyMapTheme(map));
 
-    const el = document.createElement("span");
-    el.className = "hh-drop-pin";
-    el.setAttribute("aria-hidden", "true");
+    // MapLibre owns the wrapper's transform (positioning); the pin's own
+    // rotate() lives on the inner element so the two never fight.
+    const el = document.createElement("div");
+    const shape = document.createElement("span");
+    shape.className = "hh-drop-pin";
+    shape.setAttribute("aria-hidden", "true");
+    el.append(shape);
     const pin = new Marker({ element: el, anchor: "bottom", draggable: true }).setLngLat([lng, lat]).addTo(map);
     pin.on("dragend", () => {
       const p = pin.getLngLat();
