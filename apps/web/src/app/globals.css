@@ -1326,3 +1326,213 @@ select.hh-field {
     animation-delay: 0s !important;
   }
 }
+
+/* ── Map (MapLibre): hostel bubbles on the dark basemap ───────────────────
+   Bubble = photo (or bed icon) in a dark disc, ring coloured by availability:
+   green = beds free, amber = 3 or fewer, grey = full. */
+.hh-bubble {
+  --hh-ring: #8a978f;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: #0f1412;
+  box-shadow:
+    0 0 0 2.5px var(--hh-ring),
+    0 6px 18px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-hh-out), box-shadow 160ms ease;
+}
+
+.hh-bubble:hover,
+.hh-bubble:focus-visible {
+  transform: scale(1.08);
+  outline: none;
+}
+
+.hh-bubble-free {
+  --hh-ring: #34d399;
+}
+
+.hh-bubble-few {
+  --hh-ring: #f5b544;
+}
+
+.hh-bubble-full {
+  --hh-ring: #6b7280;
+}
+
+.hh-bubble-full .hh-bubble-face {
+  filter: grayscale(1) brightness(0.7);
+}
+
+.hh-bubble-face {
+  display: grid;
+  place-items: center;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  overflow: hidden;
+  border-radius: 9999px;
+  color: var(--hh-ring);
+}
+
+.hh-bubble-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hh-bubble-badge {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: var(--hh-ring);
+  color: #0b0f0d;
+  font: 700 11px/20px var(--font-mono), monospace;
+  text-align: center;
+  box-shadow: 0 0 0 2px #0f1412;
+}
+
+.hh-bubble-selected {
+  z-index: 2;
+  transform: scale(1.18);
+  box-shadow:
+    0 0 0 2.5px var(--hh-ring),
+    0 0 0 6px rgb(255 255 255 / 0.85),
+    0 10px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Featured: bigger, with "FEATURED •" text circling the ring. */
+.hh-bubble-featured {
+  width: 58px;
+  height: 58px;
+}
+
+.hh-bubble-text {
+  position: absolute;
+  inset: -17px;
+  width: calc(100% + 34px);
+  height: calc(100% + 34px);
+  overflow: visible;
+  pointer-events: none;
+  animation: hh-bubble-spin 18s linear infinite;
+}
+
+.hh-bubble-text text {
+  fill: #e8efe9;
+  font: 700 8.5px/1 var(--font-body), sans-serif;
+  letter-spacing: 1.6px;
+}
+
+@keyframes hh-bubble-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Cluster: dark disc with a count; tap to zoom in. */
+.hh-bubble-cluster {
+  width: var(--hh-cluster-size, 44px);
+  height: var(--hh-cluster-size, 44px);
+  border: 0;
+  border-radius: 9999px;
+  background: #0f1412;
+  color: #f0f6f2;
+  font: 700 14px/1 var(--font-mono), monospace;
+  box-shadow:
+    0 0 0 2px rgb(255 255 255 / 0.22),
+    0 6px 18px rgb(0 0 0 / 0.45);
+  cursor: pointer;
+  transition: transform 160ms var(--ease-hh-out);
+}
+
+.hh-bubble-cluster:hover,
+.hh-bubble-cluster:focus-visible {
+  transform: scale(1.08);
+  outline: none;
+}
+
+.hh-map-you {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #3b82f6;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 0 0 9px rgb(59 130 246 / 0.25);
+}
+
+/* Popup card in the same dark palette. */
+.hh-map-popup-shell .maplibregl-popup-content {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #0f1412;
+  color: #f0f6f2;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 12px 30px rgb(0 0 0 / 0.5);
+}
+
+.hh-map-popup-shell .maplibregl-popup-tip {
+  border-top-color: #0f1412;
+  border-bottom-color: #0f1412;
+}
+
+.hh-map-popup {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.hh-map-popup strong {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hh-map-popup span {
+  color: rgb(240 246 242 / 0.65);
+  font-size: 12px;
+}
+
+.hh-map-popup a {
+  margin-top: 6px;
+  color: #34d399;
+  font-weight: 700;
+}
+
+/* Zoom buttons and attribution, dark to match the basemap. */
+.hh-map-frame .maplibregl-ctrl-group {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0f1412;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.hh-map-frame .maplibregl-ctrl-group button + button {
+  border-top-color: rgb(255 255 255 / 0.1);
+}
+
+.hh-map-frame .maplibregl-ctrl-group button .maplibregl-ctrl-icon {
+  filter: invert(1) brightness(0.9);
+}
+
+.hh-map-frame .maplibregl-ctrl-attrib {
+  background: rgb(15 20 18 / 0.8);
+  color: rgb(240 246 242 / 0.6);
+}
+
+.hh-map-frame .maplibregl-ctrl-attrib a {
+  color: rgb(240 246 242 / 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-bubble-text {
+    animation: none;
+  }
+}
