@@ -32,7 +32,7 @@ const steps = [
 
 export default function HomePage() {
   return (
-    <div className="min-h-dvh bg-[#f4f7f2] text-[#10281d]">
+    <div className="min-h-dvh bg-[var(--color-canvas)] text-[#10281d]">
       <section className="relative overflow-hidden bg-[var(--color-canvas)] md:min-h-[min(900px,100svh)]">
         <div className="hh-home-topography" aria-hidden />
         <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-2 md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
@@ -89,7 +89,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={`${shell} py-24 sm:py-32`}>
+      <section className={`${shell} py-20 sm:py-28`}>
         <Reveal>
           <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
             <div>
@@ -110,8 +110,8 @@ export default function HomePage() {
         </Reveal>
       </section>
 
-      <section className="border-y border-[#173f2d]/10 bg-white/55">
-        <div className={`${shell} py-20 sm:py-24`}>
+      <section>
+        <div className={`${shell} pb-20 sm:pb-28`}>
           <Reveal>
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
               <div>
@@ -190,8 +190,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="bg-[#edc75e]">
-        <div className={`${shell} flex flex-col items-center gap-10 py-20 text-center sm:py-24`}>
+      <section className={`${shell} pb-20 sm:pb-28`}>
+        <div className="flex flex-col items-center gap-10 rounded-[2rem] bg-[#edc75e] px-6 py-16 text-center sm:py-20">
           <Reveal className="flex flex-col items-center">
             <Building2 className="size-9 text-[#123f2c]" strokeWidth={1.6} />
             <h2 className="mt-6 max-w-[13ch] font-[family-name:var(--font-sign)] text-[clamp(2.5rem,5vw,4.8rem)] font-semibold leading-[0.95] tracking-[-0.055em]">
@@ -214,19 +214,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className={`${shell} py-20 sm:py-24`}>
-        <Reveal>
-          <div className="flex flex-col gap-8 border-b border-[#173f2d]/15 pb-14 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-sm font-semibold text-[#17714a]">Growing city by city</p>
-              <h2 className="mt-3 font-[family-name:var(--font-sign)] text-4xl font-semibold tracking-[-0.045em] sm:text-5xl">Islamabad, Rawalpindi, Lahore &amp; Karachi.</h2>
-            </div>
-            <Link href="/cities" className="inline-flex items-center gap-2 text-sm font-bold text-[#123f2c]">
-              See city coverage <ArrowUpRight className="size-4" />
-            </Link>
-          </div>
-        </Reveal>
-      </section>
     </div>
   );
 }
