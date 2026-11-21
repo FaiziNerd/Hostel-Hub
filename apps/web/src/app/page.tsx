@@ -33,9 +33,9 @@ const steps = [
 export default function HomePage() {
   return (
     <div className="min-h-dvh bg-[var(--color-canvas)] text-[#10281d]">
-      <section className="relative overflow-hidden bg-[var(--color-canvas)] md:min-h-[min(900px,100svh)]">
+      <section className="relative min-h-svh overflow-hidden bg-[var(--color-canvas)]">
         <div className="hh-home-topography" aria-hidden />
-        <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-[min(900px,100svh)] md:grid-cols-2 md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
+        <div className={`${shell} relative z-10 grid items-center gap-12 pb-16 pt-28 md:min-h-svh md:grid-cols-2 md:gap-8 md:pb-10 md:pt-24 lg:gap-16`}>
           <div className="max-w-xl">
             <Reveal variant="hero">
               <h1 className="font-[family-name:var(--font-sign)] text-[clamp(2.65rem,6.3vw,6.8rem)] font-semibold leading-[0.94] tracking-[-0.06em] sm:leading-[0.9] md:leading-[0.87]">
