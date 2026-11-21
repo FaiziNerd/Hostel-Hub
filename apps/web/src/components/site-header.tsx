@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MapPin, MenuIcon } from "lucide-react";
+import { MenuIcon } from "lucide-react";
 import {
   Sheet,
   SheetClose,
@@ -39,10 +39,7 @@ export function SiteHeader() {
           className="flex shrink-0 items-center justify-self-start gap-2.5 text-[var(--color-ink)] transition-opacity hover:opacity-70"
           aria-label="Hostel Hub home"
         >
-          <span className="grid size-9 place-items-center rounded-full bg-[#123f2c] text-white">
-            <MapPin className="size-4" strokeWidth={2.2} />
-          </span>
-          <span className="whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em] max-[260px]:hidden">
+          <span className="whitespace-nowrap font-[family-name:var(--font-sign)] text-xl font-semibold tracking-[-0.035em]">
             Hostel Hub
           </span>
         </Link>
