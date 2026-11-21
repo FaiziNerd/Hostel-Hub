@@ -1105,10 +1105,6 @@ select.hh-field {
   animation: hh-marquee 12s linear infinite;
 }
 
-.hh-marquee:hover .hh-marquee-track {
-  animation-play-state: paused;
-}
-
 .hh-marquee-group {
   display: flex;
   flex-shrink: 0;
@@ -1185,10 +1181,6 @@ select.hh-field {
 
 .hh-gallery-down {
   animation-name: hh-gallery-down;
-}
-
-.hh-gallery:hover .hh-gallery-track {
-  animation-play-state: paused;
 }
 
 /* Slower on phones, where the columns are narrow and close to the text. */
