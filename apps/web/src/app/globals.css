@@ -617,6 +617,28 @@ select.hh-field {
   }
 }
 
+/* Cities index: the hovered (or keyboard-focused) city row inverts to a dark
+   fill with light text. Scoped so other .hh-row lists keep the pale hover. */
+.hh-row.hh-city-row {
+  transition-property: background-color, color, padding-inline;
+}
+
+.hh-row.hh-city-row:hover,
+.hh-row.hh-city-row:focus-visible {
+  background: var(--color-ink);
+  color: var(--color-canvas);
+}
+
+.hh-city-row:hover .hh-city-name,
+.hh-city-row:focus-visible .hh-city-name {
+  color: #fff;
+}
+
+.hh-city-row:hover .hh-city-meta,
+.hh-city-row:focus-visible .hh-city-meta {
+  color: color-mix(in srgb, #fff 72%, transparent);
+}
+
 .hh-row-photo {
   width: 4.75rem;
   height: 4.75rem;

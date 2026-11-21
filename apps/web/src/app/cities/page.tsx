@@ -53,11 +53,11 @@ export default async function CitiesIndexPage() {
             <p className="hh-empty mt-3">No cities open for search yet.</p>
           )}
           {open.map((c) => (
-            <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row group">
+            <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row hh-city-row group">
               <div className="flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
-                  <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
+                  <p className="hh-city-name truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
+                  <p className="hh-city-meta mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="hh-tag shrink-0">{statusLabel(c.launchStatus)}</span>
@@ -74,11 +74,11 @@ export default async function CitiesIndexPage() {
           <h2 className="hh-section-title">Coming next</h2>
           <div className="mt-3 border-t border-[var(--border)]">
             {planned.map((c) => (
-              <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row group">
+              <Link key={c.id} href={`/cities/${c.slug}`} className="hh-row hh-city-row group">
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0">
-                    <p className="truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
-                    <p className="mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
+                    <p className="hh-city-name truncate font-[family-name:var(--font-sign)] text-2xl font-semibold tracking-[-0.035em] text-[var(--color-ink)]">{c.name}</p>
+                    <p className="hh-city-meta mt-0.5 text-sm text-[var(--muted-foreground)]">{c.province}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="hh-tag hh-tag-warn shrink-0">{statusLabel(c.launchStatus)}</span>

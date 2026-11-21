@@ -15,7 +15,6 @@ import {
 const nav = [
   { href: "/discover", label: "Discover" },
   { href: "/cities", label: "Cities" },
-  { href: "/owner", label: "Owners" },
   { href: "/privacy", label: "Privacy" },
 ];
 
