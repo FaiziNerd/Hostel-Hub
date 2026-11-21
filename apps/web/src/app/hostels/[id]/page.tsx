@@ -91,9 +91,9 @@ export default function HostelDetailPage() {
         authorEmail: String(data.get("authorEmail") ?? ""),
         comment: String(data.get("comment") ?? "") || undefined,
       });
-      setHostel(await api.hostel(hostel.id));
+      // New reviews wait for moderation, so there is nothing new to refetch yet.
       form.reset();
-      setReviewMessage("Review published. Thanks for sharing your experience.");
+      setReviewMessage("Thanks! Your review will appear once our team has checked it.");
     } catch (e) {
       setReviewMessage(e instanceof Error ? e.message : "Review could not be submitted");
     } finally {
@@ -311,7 +311,8 @@ export default function HostelDetailPage() {
           </label>
           <label className="text-sm font-medium" htmlFor="review-email">
             Email
-            <input id="review-email" className="hh-field" name="authorEmail" type="email" required />
+            <input id="review-email" className="hh-field" name="authorEmail" type="email" required aria-describedby="review-email-hint" />
+            <span id="review-email-hint" className="mt-1 block text-xs font-normal text-[var(--muted-foreground)]">Not shown publicly.</span>
           </label>
           <label className="text-sm font-medium" htmlFor="review-rating">
             Rating
@@ -326,7 +327,7 @@ export default function HostelDetailPage() {
             <textarea id="review-comment" className="hh-field min-h-24 resize-y" name="comment" maxLength={2000} />
           </label>
           <button className={buttonVariants({ className: "sm:w-fit" })} type="submit" disabled={reviewBusy}>
-            {reviewBusy ? "Publishing…" : "Publish review"}
+            {reviewBusy ? "Sending…" : "Submit review"}
           </button>
           {reviewMessage && <p className="text-sm text-[var(--muted-foreground)] sm:col-span-2" role="status">{reviewMessage}</p>}
         </form>
