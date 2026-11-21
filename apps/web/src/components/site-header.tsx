@@ -1,16 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MenuIcon } from "lucide-react";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 
 const nav = [
   { href: "/discover", label: "Discover" },
@@ -21,6 +13,21 @@ const nav = [
 export function SiteHeader() {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // While the curtain is down: Escape closes it and the page behind can't scroll.
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menuOpen]);
   const cinematic = pathname === "/";
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
@@ -75,55 +82,46 @@ export function SiteHeader() {
           >
             Owner Login
           </Link>
-          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-            <button
-              type="button"
-              onClick={() => setMenuOpen(true)}
-              className="inline-flex size-11 items-center justify-center rounded-full border border-[var(--border)] bg-white text-[var(--color-ink)] shadow-[var(--shadow-border)] md:hidden"
-              aria-label="Open menu"
-              aria-expanded={menuOpen}
+          <button
+            type="button"
+            onClick={() => setMenuOpen((open) => !open)}
+            className="inline-flex min-h-11 items-center justify-center rounded-full border border-[var(--border)] bg-white px-4 text-sm font-semibold tracking-[-0.02em] text-[var(--color-ink)] shadow-[var(--shadow-border)] md:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-menu"
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile menu: a curtain that drops from under the header bar. */}
+      <div
+        id="mobile-menu"
+        className={`hh-curtain pointer-events-auto md:hidden ${menuOpen ? "hh-curtain-open" : ""}`}
+        inert={!menuOpen}
+      >
+        <nav aria-label="Menu" className="flex flex-col px-5 pt-4 sm:px-8">
+          {nav.map((l, i) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              onClick={() => setMenuOpen(false)}
+              aria-current={isActive(l.href) ? "page" : undefined}
+              style={{ "--i": i } as CSSProperties}
+              className="hh-curtain-item flex min-h-16 items-center border-b border-[var(--border)] font-[family-name:var(--font-sign)] text-3xl font-semibold tracking-[-0.04em] text-[var(--color-ink)] aria-[current=page]:text-[var(--color-brand)]"
             >
-              <MenuIcon className="size-5" />
-            </button>
-            <SheetContent
-              side="right"
-              className="w-[min(88vw,22rem)] gap-0 border-l border-[var(--border)] bg-white p-0 text-[var(--color-ink)]"
-            >
-              <SheetHeader className="border-b border-[var(--border)] px-5 py-5">
-                <SheetTitle className="hh-display text-xl">Menu</SheetTitle>
-              </SheetHeader>
-              <nav aria-label="Menu" className="flex flex-col gap-1 p-3">
-                {nav.map((l) => (
-                  <SheetClose
-                    key={l.href}
-                    nativeButton={false}
-                    render={
-                      <Link
-                        href={l.href}
-                        aria-current={isActive(l.href) ? "page" : undefined}
-                        className="flex min-h-12 items-center rounded-xl px-4 text-base font-medium tracking-[-0.02em] text-[var(--muted-foreground)] hover:bg-[var(--accent)] hover:text-[var(--color-ink)] aria-[current=page]:bg-[var(--accent)] aria-[current=page]:text-[var(--color-ink)]"
-                      />
-                    }
-                  >
-                    {l.label}
-                  </SheetClose>
-                ))}
-              </nav>
-              <div className="mt-auto border-t border-[var(--border)] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-                <SheetClose
-                  nativeButton={false}
-                  render={
-                    <Link
-                      href="/discover"
-                      className="flex w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-3 text-sm font-medium text-white hover:brightness-110"
-                    />
-                  }
-                >
-                  Open Discover
-                </SheetClose>
-              </div>
-            </SheetContent>
-          </Sheet>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="hh-curtain-item px-5 pt-8 sm:px-8" style={{ "--i": nav.length } as CSSProperties}>
+          <Link
+            href="/discover"
+            onClick={() => setMenuOpen(false)}
+            className="flex w-full items-center justify-center rounded-full bg-[var(--primary)] px-4 py-3 text-sm font-medium text-white hover:brightness-110"
+          >
+            Open Discover
+          </Link>
         </div>
       </div>
     </header>

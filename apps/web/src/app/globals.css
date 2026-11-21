@@ -1213,3 +1213,54 @@ select.hh-field {
     animation: none;
   }
 }
+
+/* Mobile menu curtain: clips from the top edge down when opened and rolls back
+   up when closed. visibility flips after the close animation so hidden links
+   leave the tab order (the element is also inert while closed). */
+.hh-curtain {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  height: 100dvh;
+  overflow-y: auto;
+  background: var(--color-canvas);
+  border-top: 1px solid var(--border);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition:
+    clip-path 420ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s linear 420ms;
+}
+
+.hh-curtain-open {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition:
+    clip-path 520ms cubic-bezier(0.76, 0, 0.24, 1),
+    visibility 0s;
+}
+
+.hh-curtain-item {
+  opacity: 0;
+  transform: translateY(-10px);
+  transition:
+    opacity 200ms ease-out,
+    transform 200ms ease-out;
+}
+
+.hh-curtain-open .hh-curtain-item {
+  opacity: 1;
+  transform: none;
+  transition-duration: 360ms;
+  transition-delay: calc(200ms + var(--i, 0) * 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-curtain,
+  .hh-curtain-open,
+  .hh-curtain-item,
+  .hh-curtain-open .hh-curtain-item {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
