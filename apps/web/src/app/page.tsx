@@ -43,7 +43,7 @@ export default function HomePage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/discover"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#123f2c] bg-[#123f2c] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(18,63,44,.18)] transition-colors duration-200 hover:bg-white hover:text-[#123f2c] focus-visible:bg-white focus-visible:text-[#123f2c]"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(18,63,44,.18)] transition hover:bg-[#0b3020]"
                 >
                   <Search className="size-4" />
                   Find hostels
