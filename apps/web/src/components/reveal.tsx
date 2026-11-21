@@ -38,14 +38,25 @@ export function Reveal({
       return () => cancelAnimationFrame(frame);
     }
 
+    // Only hide blocks that start below the fold. Anything already on screen
+    // stays put (no flash), and without JS nothing is ever hidden.
+    if (el.getBoundingClientRect().top < window.innerHeight) {
+      el.classList.add("hh-reveal-visible");
+      return;
+    }
+    el.classList.add("hh-reveal-pending");
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
+          el.classList.remove("hh-reveal-pending");
           el.classList.add("hh-reveal-visible");
           observer.disconnect();
         }
       },
-      { rootMargin: "0px 0px 60px 0px", threshold: 0.01 },
+      // Start once the block is ~10% into the viewport, so sections ease in
+      // one after another instead of all at once.
+      { rootMargin: "0px 0px -10% 0px", threshold: 0.01 },
     );
 
     observer.observe(el);

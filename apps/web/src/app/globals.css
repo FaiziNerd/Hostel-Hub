@@ -860,9 +860,15 @@ select.hh-field {
   opacity: 1;
   transform: none;
   transition-property: opacity, transform;
-  transition-duration: 520ms;
+  transition-duration: 700ms;
   transition-timing-function: var(--ease-hh-out);
   transition-delay: calc(var(--hh-reveal-i, 0) * 140ms);
+}
+
+/* Set by Reveal only for blocks that start below the fold. */
+.hh-reveal-pending {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
 }
 
 .hh-reveal-visible {
