@@ -1166,7 +1166,7 @@ select.hh-field {
 .hh-marquee-track {
   display: flex;
   width: max-content;
-  animation: hh-marquee 27s linear infinite;
+  animation: hh-marquee 20s linear infinite;
 }
 
 .hh-marquee:hover .hh-marquee-track {
