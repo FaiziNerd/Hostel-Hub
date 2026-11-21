@@ -43,14 +43,14 @@ export default function HomePage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Link
                   href="/discover"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#123f2c] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(18,63,44,.18)] transition hover:bg-[#0b3020]"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#123f2c] bg-[#123f2c] px-6 text-sm font-semibold text-white shadow-[0_10px_24px_rgba(18,63,44,.18)] transition-colors duration-200 hover:bg-white hover:text-[#123f2c] focus-visible:bg-white focus-visible:text-[#123f2c]"
                 >
                   <Search className="size-4" />
                   Find hostels
                 </Link>
                 <Link
                   href="/cities"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#174c34]/20 bg-white/60 px-6 text-sm font-semibold text-[#123f2c] transition hover:bg-white"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-[#174c34]/20 bg-white/60 px-6 text-sm font-semibold text-[#123f2c] transition-colors duration-200 hover:border-[#123f2c] hover:bg-[#123f2c] hover:text-white focus-visible:border-[#123f2c] focus-visible:bg-[#123f2c] focus-visible:text-white"
                 >
                   Browse by city
                   <ArrowUpRight className="size-4" />
