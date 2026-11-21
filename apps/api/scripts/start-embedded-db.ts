@@ -12,6 +12,16 @@ const pg = new EmbeddedPostgres({
   password: "hostel",
   port: 5432,
   persistent: true,
+  // initdb otherwise copies the host's OS locale (e.g. en_GB.UTF-8) into the
+  // cluster, and Postgres then refuses to start on a machine without it.
+  // The builtin provider (PG 17+) gives Unicode-aware C.UTF-8 behaviour on
+  // Linux, macOS and Windows alike, and --locale=C keeps lc_* settings portable.
+  initdbFlags: [
+    "--locale-provider=builtin",
+    "--builtin-locale=C.UTF-8",
+    "--locale=C",
+    "--encoding=UTF8",
+  ],
 });
 
 function alreadyInitialised() {
